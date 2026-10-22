@@ -1,0 +1,13 @@
+bin/
+obj/
+/packages/
+riderModule.iml
+/_ReSharper.Caches/
+*.session
+*.session.dat
+.idea
+
+.env
+.env.dev
+.env.prod
+!.env*.example
