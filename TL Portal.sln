@@ -1,0 +1,64 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PortalApi", "PortalApi\PortalApi.csproj", "{424A3EC2-61ED-4045-947B-48531AA81E5D}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Domain", "Domain\Domain.csproj", "{33D16DB7-5BB7-4591-BA3D-B17C56638817}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "SolutionItems", "SolutionItems", "{52DEAD44-BC5B-47C4-A7F3-D64A191CFCB1}"
+	ProjectSection(SolutionItems) = preProject
+		SPEC.md = SPEC.md
+		AGENTS.md = AGENTS.md
+		README.md = README.md
+	EndProjectSection
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Infrastructure", "Infrastructure\Infrastructure.csproj", "{FD4A8F42-A2B2-4419-847B-274478380456}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Application", "Application\Application.csproj", "{1BA23921-42E9-407F-9212-C00D2753EC5D}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "docs", "docs", "{AB86F972-C3A4-4186-BB12-CAC7906C5381}"
+	ProjectSection(SolutionItems) = preProject
+		docs\00-original-requirements.md = docs\00-original-requirements.md
+		docs\01-product-and-scope.md = docs\01-product-and-scope.md
+		docs\02-domain-workflows.md = docs\02-domain-workflows.md
+		docs\03-data-model.md = docs\03-data-model.md
+		docs\04-security-and-access.md = docs\04-security-and-access.md
+		docs\05-architecture.md = docs\05-architecture.md
+		docs\06-api-and-realtime.md = docs\06-api-and-realtime.md
+		docs\07-database-bcnf.md = docs\07-database-bcnf.md
+		docs\08-implementation-plan.md = docs\08-implementation-plan.md
+		docs\09-open-decisions.md = docs\09-open-decisions.md
+	EndProjectSection
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Contracts", "Contracts\Contracts.csproj", "{812D4AC7-484A-431A-B25D-2AAD6EE6B3E0}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{424A3EC2-61ED-4045-947B-48531AA81E5D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{424A3EC2-61ED-4045-947B-48531AA81E5D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{424A3EC2-61ED-4045-947B-48531AA81E5D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{424A3EC2-61ED-4045-947B-48531AA81E5D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{33D16DB7-5BB7-4591-BA3D-B17C56638817}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{33D16DB7-5BB7-4591-BA3D-B17C56638817}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{33D16DB7-5BB7-4591-BA3D-B17C56638817}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{33D16DB7-5BB7-4591-BA3D-B17C56638817}.Release|Any CPU.Build.0 = Release|Any CPU
+		{FD4A8F42-A2B2-4419-847B-274478380456}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{FD4A8F42-A2B2-4419-847B-274478380456}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{FD4A8F42-A2B2-4419-847B-274478380456}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{FD4A8F42-A2B2-4419-847B-274478380456}.Release|Any CPU.Build.0 = Release|Any CPU
+		{1BA23921-42E9-407F-9212-C00D2753EC5D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1BA23921-42E9-407F-9212-C00D2753EC5D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1BA23921-42E9-407F-9212-C00D2753EC5D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1BA23921-42E9-407F-9212-C00D2753EC5D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{812D4AC7-484A-431A-B25D-2AAD6EE6B3E0}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{812D4AC7-484A-431A-B25D-2AAD6EE6B3E0}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{812D4AC7-484A-431A-B25D-2AAD6EE6B3E0}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{812D4AC7-484A-431A-B25D-2AAD6EE6B3E0}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{AB86F972-C3A4-4186-BB12-CAC7906C5381} = {52DEAD44-BC5B-47C4-A7F3-D64A191CFCB1}
+	EndGlobalSection
+EndGlobal

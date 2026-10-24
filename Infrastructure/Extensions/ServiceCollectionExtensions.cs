@@ -1,0 +1,57 @@
+using System.Text;
+using Application;
+using Application.Interfaces;
+using Domain.Identity;
+using Infrastructure.Foundation;
+using Infrastructure.Foundation.Database;
+using Infrastructure.Services;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.Tokens;
+
+namespace Infrastructure.Extensions
+{
+    public static class ServiceCollectionExtensions
+    {
+        public static IServiceCollection AddInfrastructure( this IServiceCollection services, IConfiguration configuration )
+        {
+            string? connection = configuration.GetConnectionString( "DefaultConnection" );
+            if ( string.IsNullOrWhiteSpace( connection ) )
+            {
+                throw new InvalidOperationException( "Configure ConnectionStrings:DefaultConnection." );
+            }
+
+            string? issuer = configuration[ "JwtOptions:Issuer" ];
+            string? audience = configuration[ "JwtOptions:Audience" ];
+            if ( string.IsNullOrWhiteSpace( issuer ) || string.IsNullOrWhiteSpace( audience ) )
+            {
+                throw new InvalidOperationException( "Configure JwtOptions:Issuer and JwtOptions:Audience." );
+            }
+
+            string secret = configuration[ "JwtOptions:Secret" ] ?? string.Empty;
+            if ( Encoding.UTF8.GetByteCount( secret ) < 32 )
+            {
+                throw new InvalidOperationException( "JwtOptions:Secret must contain at least 32 bytes." );
+            }
+
+            services.AddDbContext<TlPortalDbContext>( options => options.UseNpgsql(
+                connection,
+                postgres => postgres.SetPostgresVersion( 16, 0 )
+            ) );
+            services.AddScoped<IUnitOfWork, UnitOfWork>();
+            services.AddScoped<IIdentityStore, IdentityStore>();
+            services.AddScoped<IIdentitySecrets, IdentitySecrets>();
+            services.AddScoped<IInvitationSender, MailpitInvitationSender>();
+            services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+            services.AddSingleton( new JwtSettings(
+                issuer,
+                audience,
+                new SymmetricSecurityKey( Encoding.UTF8.GetBytes( secret ) )
+            ) );
+
+            return services;
+        }
+    }
+}
