@@ -1,0 +1,179 @@
+using Domain.Common;
+
+namespace Domain.Recruitment
+{
+    public sealed class Vacancy : AggregateRoot<Guid>, ISoftDeletable
+    {
+        private readonly List<VacancyRecruiter> _recruiters = [ ];
+
+        public IReadOnlyCollection<VacancyRecruiter> Recruiters => _recruiters.AsReadOnly();
+
+        public Guid DepartmentId { get; private set; }
+        public Guid HiringManagerEmployeeId { get; private set; }
+        public string Title { get; private set; }
+        public string Description { get; private set; }
+        public string Requirements { get; private set; }
+        public SalaryRange Salary { get; private set; }
+        private decimal? SalaryMin => Salary.Minimum;
+        private decimal? SalaryMax => Salary.Maximum;
+        public WorkMode WorkMode { get; private set; }
+        public VacancyStatus Status { get; private set; } = VacancyStatus.Draft;
+        public DateTime? DeletedAt { get; private set; }
+
+        public static Vacancy Create(
+            Guid departmentId,
+            Guid hiringManagerEmployeeId,
+            string title,
+            string description,
+            string requirements,
+            SalaryRange salary,
+            WorkMode workMode
+        )
+        {
+            return new Vacancy(
+                Guid.NewGuid(),
+                departmentId,
+                hiringManagerEmployeeId,
+                title,
+                description,
+                requirements,
+                salary.Minimum,
+                salary.Maximum,
+                workMode
+            );
+        }
+
+        private Vacancy(
+            Guid id,
+            Guid departmentId,
+            Guid hiringManagerEmployeeId,
+            string title,
+            string description,
+            string requirements,
+            decimal? salaryMin,
+            decimal? salaryMax,
+            WorkMode workMode
+        )
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace( title );
+            Id = id;
+            DepartmentId = departmentId;
+            HiringManagerEmployeeId = hiringManagerEmployeeId;
+            Title = title;
+            Description = description;
+            Requirements = requirements;
+            Salary = new SalaryRange( salaryMin, salaryMax );
+            WorkMode = workMode;
+        }
+
+        private readonly List<PipelineStage> _stages = [ ];
+
+        public IReadOnlyCollection<PipelineStage> Stages => _stages.AsReadOnly();
+
+        public Result<PipelineStage> AddStage( string name, int position )
+        {
+            if ( string.IsNullOrWhiteSpace( name ) || position <= 0 ||
+                 _stages.Any( stage => stage.Position == position ) )
+            {
+                return Result.Failure<PipelineStage>( "Укажите название этапа и свободную положительную позицию." );
+            }
+
+            PipelineStage stage = PipelineStage.Create( Id, name, position );
+            _stages.Add( stage );
+
+            return Result<PipelineStage>.Success( stage );
+        }
+
+        public Result RenameStage( Guid stageId, string name )
+        {
+            PipelineStage? stage = _stages.Find( item => item.Id == stageId );
+            if ( stage is null || string.IsNullOrWhiteSpace( name ) )
+            {
+                return Result.Failure( "Укажите существующий этап и его новое название." );
+            }
+
+            stage.Rename( name );
+
+            return Result.Success();
+        }
+
+        public Result MoveStage( Guid stageId, int position )
+        {
+            PipelineStage? stage = _stages.Find( item => item.Id == stageId );
+            if ( stage is null || position <= 0 ||
+                 _stages.Any( item => item.Id != stageId && item.Position == position ) )
+            {
+                return Result.Failure( "Этап или позиция недоступны." );
+            }
+
+            stage.MoveTo( position );
+
+            return Result.Success();
+        }
+
+        public Result ArchiveStage( Guid stageId, bool hasActiveApplications, DateTime now )
+        {
+            PipelineStage? stage = _stages.Find( item => item.Id == stageId );
+            if ( stage is null || hasActiveApplications )
+            {
+                return Result.Failure( "Архивировать можно только этап без активных откликов." );
+            }
+
+            stage.Archive( now );
+
+            return Result.Success();
+        }
+
+        public Result Open()
+        {
+            if ( DeletedAt is not null || Status == VacancyStatus.Closed ||
+                 !_stages.Any( stage => stage.ArchivedAt is null ) )
+            {
+                return Result.Failure( "Открыть можно только доступную вакансию с этапами." );
+            }
+
+            Status = VacancyStatus.Open;
+
+            return Result.Success();
+        }
+
+        public Result Pause()
+        {
+            if ( Status != VacancyStatus.Open )
+            {
+                return Result.Failure( "Приостановить можно только открытую вакансию." );
+            }
+
+            Status = VacancyStatus.Paused;
+
+            return Result.Success();
+        }
+
+        public void Close()
+        {
+            Status = VacancyStatus.Closed;
+        }
+
+        public Result AssignRecruiter( Guid employeeId )
+        {
+            if ( employeeId == Guid.Empty )
+            {
+                return Result.Failure( "Укажите идентификатор рекрутера." );
+            }
+
+            if ( _recruiters.Any( item => item.EmployeeId == employeeId ) )
+            {
+                return Result.Success();
+            }
+
+            _recruiters.Add( new VacancyRecruiter( Id, employeeId ) );
+
+            return Result.Success();
+        }
+
+        public void RemoveRecruiter( Guid employeeId )
+        {
+            _recruiters.RemoveAll( item => item.EmployeeId == employeeId );
+        }
+    }
+}
