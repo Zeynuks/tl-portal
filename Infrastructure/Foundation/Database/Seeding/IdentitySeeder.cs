@@ -5,6 +5,12 @@ namespace Infrastructure.Foundation.Database.Seeding
 {
     internal static class IdentitySeeder
     {
+        private static readonly (string Code, string Description, RoleName[] Roles)[] _defaultPermissions =
+        [
+            ( Permission.ManageCandidateInvitations, "Управление приглашениями кандидатов", [ RoleName.Admin, RoleName.Recruiter ] ),
+            ( Permission.ManageDepartments, "Управление подразделениями", [ RoleName.Admin ] )
+        ];
+
         internal static void Seed( TlPortalDbContext context )
         {
             if ( !context.Database.GetAppliedMigrations().Any() )
@@ -13,11 +19,9 @@ namespace Infrastructure.Foundation.Database.Seeding
             }
 
             List<Role> roles = context.Roles.ToList();
-            bool permissionExists = context.Permissions.Any(
-                permission => permission.Code == Permission.ManageCandidateInvitations
-            );
+            List<string> permissionCodes = context.Permissions.Select( permission => permission.Code ).ToList();
 
-            Apply( context, roles, permissionExists );
+            Apply( context, roles, permissionCodes );
             context.SaveChanges();
         }
 
@@ -30,16 +34,14 @@ namespace Infrastructure.Foundation.Database.Seeding
             }
 
             List<Role> roles = await context.Roles.ToListAsync( cancellationToken );
-            bool permissionExists = await context.Permissions.AnyAsync(
-                permission => permission.Code == Permission.ManageCandidateInvitations,
-                cancellationToken
-            );
+            List<string> permissionCodes = await context.Permissions.Select( permission => permission.Code )
+                .ToListAsync( cancellationToken );
 
-            Apply( context, roles, permissionExists );
+            Apply( context, roles, permissionCodes );
             await context.SaveChangesAsync( cancellationToken );
         }
 
-        private static void Apply( TlPortalDbContext context, List<Role> roles, bool permissionExists )
+        private static void Apply( TlPortalDbContext context, List<Role> roles, List<string> permissionCodes )
         {
             foreach ( RoleName code in Enum.GetValues<RoleName>() )
             {
@@ -53,20 +55,20 @@ namespace Infrastructure.Foundation.Database.Seeding
                 context.Roles.Add( role );
             }
 
-            if ( permissionExists )
+            foreach ( (string code, string description, RoleName[] grantedRoles) in _defaultPermissions )
             {
-                return;
-            }
+                if ( permissionCodes.Contains( code ) )
+                {
+                    continue;
+                }
 
-            Permission permission = Permission.Create(
-                Permission.ManageCandidateInvitations,
-                "Управление приглашениями кандидатов"
-            );
-            context.Permissions.Add( permission );
+                Permission permission = Permission.Create( code, description );
+                context.Permissions.Add( permission );
 
-            foreach ( Role role in roles.Where( role => role.Code is RoleName.Admin or RoleName.Recruiter ) )
-            {
-                role.GrantPermission( permission.Id );
+                foreach ( Role role in roles.Where( role => grantedRoles.Contains( role.Code ) ) )
+                {
+                    role.GrantPermission( permission.Id );
+                }
             }
         }
     }

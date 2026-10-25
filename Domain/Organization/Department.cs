@@ -13,7 +13,31 @@ namespace Domain.Organization
             Guid? managerEmployeeId
         )
         {
-            return new Department( Guid.NewGuid(), name, managerEmployeeId );
+            return new Department( Guid.NewGuid(), NormalizeName( name ), managerEmployeeId );
+        }
+
+        public void Update( string name, Guid? managerEmployeeId )
+        {
+            Name = NormalizeName( name );
+            ManagerEmployeeId = managerEmployeeId;
+        }
+
+        public Result Archive( bool hasEmployeesOrVacancies, DateTime now )
+        {
+            if ( hasEmployeesOrVacancies )
+            {
+                return Result.Failure( "Сначала переведите сотрудников и архивируйте вакансии подразделения." );
+            }
+
+            DeletedAt ??= now;
+
+            return Result.Success();
+        }
+
+        private static string NormalizeName( string name )
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace( name );
+            return name.Trim();
         }
 
         private Department(

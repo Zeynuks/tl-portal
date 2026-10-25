@@ -6,6 +6,8 @@ namespace Domain.Identity
     {
         public const string ManageCandidateInvitations = "CandidateInvitationManage";
 
+        public const string ManageDepartments = "DepartmentManage";
+
         public string Code { get; private set; }
         public string? Description { get; private set; }
 

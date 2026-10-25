@@ -17,6 +17,9 @@ namespace Infrastructure.Foundation.Configurations
 
             builder.Ignore( x => x.DomainEvents );
 
+            builder.Property( x => x.DeletedAt )
+                .IsConcurrencyToken();
+
             builder.HasIndex( x => x.Name )
                 .IsUnique();
 

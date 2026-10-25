@@ -6,6 +6,12 @@ using Application.UseCases.CandidateInvitations.Commands.ActivateCandidate;
 using Application.UseCases.Auth.Commands.Login;
 using Application.UseCases.Auth.Commands.Refresh;
 using Application.UseCases.Auth.Commands.Logout;
+using Application.UseCases.Departments;
+using Application.UseCases.Departments.Queries.ListDepartments;
+using Application.UseCases.Departments.Queries.GetDepartment;
+using Application.UseCases.Departments.Commands.CreateDepartment;
+using Application.UseCases.Departments.Commands.UpdateDepartment;
+using Application.UseCases.Departments.Commands.ArchiveDepartment;
 using Application.UseCases.Services;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -25,6 +31,12 @@ namespace Application.Extensions
             services.AddScoped<ICommandHandlerWithResult<LoginCommand, SessionResult>, LoginCommandHandler>();
             services.AddScoped<ICommandHandlerWithResult<RefreshCommand, SessionResult>, RefreshCommandHandler>();
             services.AddScoped<ICommandHandlerWithResult<LogoutCommand, bool>, LogoutCommandHandler>();
+
+            services.AddScoped<IQueryHandlerWithResult<ListDepartmentsQuery, IReadOnlyList<DepartmentResult>>, ListDepartmentsQueryHandler>();
+            services.AddScoped<IQueryHandlerWithResult<GetDepartmentQuery, DepartmentResult>, GetDepartmentQueryHandler>();
+            services.AddScoped<ICommandHandlerWithResult<CreateDepartmentCommand, DepartmentResult>, CreateDepartmentCommandHandler>();
+            services.AddScoped<ICommandHandlerWithResult<UpdateDepartmentCommand, DepartmentResult>, UpdateDepartmentCommandHandler>();
+            services.AddScoped<ICommandHandlerWithResult<ArchiveDepartmentCommand, bool>, ArchiveDepartmentCommandHandler>();
 
             return services;
         }

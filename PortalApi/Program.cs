@@ -24,6 +24,7 @@ builder.Services.AddInfrastructure( builder.Configuration );
 builder.Services.AddApplication();
 builder.Services.AddSingleton<AuthMapper>();
 builder.Services.AddSingleton<CandidateInvitationMapper>();
+builder.Services.AddSingleton<DepartmentMapper>();
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
 builder.Services.AddEndpointsApiExplorer();
@@ -69,14 +70,17 @@ builder.Services.AddOptions<JwtBearerOptions>( JwtBearerDefaults.AuthenticationS
         };
     } );
 
-builder.Services.AddScoped<IAuthorizationHandler, InvitationPermissionHandler>();
+builder.Services.AddScoped<IAuthorizationHandler, PermissionHandler>();
 builder.Services.AddAuthorization( options =>
 {
-    options.AddPolicy( Permission.ManageCandidateInvitations, policy =>
+    foreach ( string code in new[] { Permission.ManageCandidateInvitations, Permission.ManageDepartments } )
     {
-        policy.RequireAuthenticatedUser();
-        policy.AddRequirements( new InvitationPermissionRequirement() );
-    } );
+        options.AddPolicy( code, policy =>
+        {
+            policy.RequireAuthenticatedUser();
+            policy.AddRequirements( new PermissionRequirement( code ) );
+        } );
+    }
 } );
 builder.Services.AddRateLimiter( options =>
 {
