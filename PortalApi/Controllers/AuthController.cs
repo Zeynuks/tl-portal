@@ -2,7 +2,7 @@ using Application.CQRSInterfaces;
 using Application.UseCases.Auth.Commands.Login;
 using Application.UseCases.Auth.Commands.Logout;
 using Application.UseCases.Auth.Commands.Refresh;
-using Application.UseCases.Services;
+using Application.UseCases.Auth;
 using PortalApi.Mappings;
 using Contracts.AuthDtos;
 using Microsoft.AspNetCore.Mvc;
@@ -92,7 +92,8 @@ namespace PortalApi.Controllers
                 return true;
             }
 
-            return string.Equals( origin.ToString(), $"{Request.Scheme}://{Request.Host}", StringComparison.OrdinalIgnoreCase );
+            return string.Equals( origin.ToString(), $"{Request.Scheme}://{Request.Host}",
+                StringComparison.OrdinalIgnoreCase );
         }
 
         private CookieOptions CookieOptions()

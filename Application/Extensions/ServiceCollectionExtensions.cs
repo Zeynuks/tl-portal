@@ -1,4 +1,6 @@
 using Application.CQRSInterfaces;
+using Application.UseCases.Auth;
+using Application.UseCases.CandidateInvitations;
 using Application.UseCases.CandidateInvitations.Commands.CreateCandidateInvite;
 using Application.UseCases.CandidateInvitations.Commands.ResendCandidateInvite;
 using Application.UseCases.CandidateInvitations.Commands.RevokeCandidateInvite;
@@ -20,7 +22,6 @@ using Application.UseCases.Employees.Commands.UnblockEmployee;
 using Application.UseCases.Employees.Commands.ArchiveEmployee;
 using Application.UseCases.Employees.Queries.GetEmployee;
 using Application.UseCases.Employees.Queries.ListEmployees;
-using Application.UseCases.Services;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Application.Extensions
@@ -30,30 +31,55 @@ namespace Application.Extensions
         public static IServiceCollection AddApplication( this IServiceCollection services )
         {
             services.AddSingleton( TimeProvider.System );
-            services.AddScoped<AuthService>();
-            services.AddScoped<CandidateInvitationService>();
-            services.AddScoped<ICommandHandlerWithResult<CreateCandidateInviteCommand, InvitationResult>, CreateCandidateInviteCommandHandler>();
-            services.AddScoped<ICommandHandlerWithResult<ResendCandidateInviteCommand, InvitationResult>, ResendCandidateInviteCommandHandler>();
-            services.AddScoped<ICommandHandlerWithResult<RevokeCandidateInviteCommand, bool>, RevokeCandidateInviteCommandHandler>();
-            services.AddScoped<ICommandHandlerWithResult<ActivateCandidateCommand, bool>, ActivateCandidateCommandHandler>();
+            services.AddScoped<SessionIssuer>();
+            services.AddScoped<InvitationIssuer>();
+            services
+                .AddScoped<ICommandHandlerWithResult<CreateCandidateInviteCommand, InvitationResult>,
+                    CreateCandidateInviteCommandHandler>();
+            services
+                .AddScoped<ICommandHandlerWithResult<ResendCandidateInviteCommand, InvitationResult>,
+                    ResendCandidateInviteCommandHandler>();
+            services
+                .AddScoped<ICommandHandlerWithResult<RevokeCandidateInviteCommand, bool>,
+                    RevokeCandidateInviteCommandHandler>();
+            services
+                .AddScoped<ICommandHandlerWithResult<ActivateCandidateCommand, bool>,
+                    ActivateCandidateCommandHandler>();
             services.AddScoped<ICommandHandlerWithResult<LoginCommand, SessionResult>, LoginCommandHandler>();
             services.AddScoped<ICommandHandlerWithResult<RefreshCommand, SessionResult>, RefreshCommandHandler>();
             services.AddScoped<ICommandHandlerWithResult<LogoutCommand, bool>, LogoutCommandHandler>();
 
-            services.AddScoped<IQueryHandlerWithResult<ListDepartmentsQuery, IReadOnlyList<DepartmentResult>>, ListDepartmentsQueryHandler>();
-            services.AddScoped<IQueryHandlerWithResult<GetDepartmentQuery, DepartmentResult>, GetDepartmentQueryHandler>();
-            services.AddScoped<ICommandHandlerWithResult<CreateDepartmentCommand, DepartmentResult>, CreateDepartmentCommandHandler>();
-            services.AddScoped<ICommandHandlerWithResult<UpdateDepartmentCommand, DepartmentResult>, UpdateDepartmentCommandHandler>();
-            services.AddScoped<ICommandHandlerWithResult<ArchiveDepartmentCommand, bool>, ArchiveDepartmentCommandHandler>();
+            services
+                .AddScoped<IQueryHandlerWithResult<ListDepartmentsQuery, IReadOnlyList<DepartmentResult>>,
+                    ListDepartmentsQueryHandler>();
+            services
+                .AddScoped<IQueryHandlerWithResult<GetDepartmentQuery, DepartmentResult>, GetDepartmentQueryHandler>();
+            services
+                .AddScoped<ICommandHandlerWithResult<CreateDepartmentCommand, DepartmentResult>,
+                    CreateDepartmentCommandHandler>();
+            services
+                .AddScoped<ICommandHandlerWithResult<UpdateDepartmentCommand, DepartmentResult>,
+                    UpdateDepartmentCommandHandler>();
+            services
+                .AddScoped<ICommandHandlerWithResult<ArchiveDepartmentCommand, bool>,
+                    ArchiveDepartmentCommandHandler>();
 
-            services.AddScoped<EmployeeService>();
-            services.AddScoped<ICommandHandlerWithResult<CreateEmployeeCommand, EmployeeResult>, CreateEmployeeCommandHandler>();
-            services.AddScoped<ICommandHandlerWithResult<UpdateEmployeeCommand, EmployeeResult>, UpdateEmployeeCommandHandler>();
+            services.AddScoped<EmployeeAccountOperations>();
+            services
+                .AddScoped<ICommandHandlerWithResult<CreateEmployeeCommand, EmployeeResult>,
+                    CreateEmployeeCommandHandler>();
+            services
+                .AddScoped<ICommandHandlerWithResult<UpdateEmployeeCommand, EmployeeResult>,
+                    UpdateEmployeeCommandHandler>();
             services.AddScoped<ICommandHandlerWithResult<BlockEmployeeCommand, bool>, BlockEmployeeCommandHandler>();
-            services.AddScoped<ICommandHandlerWithResult<UnblockEmployeeCommand, bool>, UnblockEmployeeCommandHandler>();
-            services.AddScoped<ICommandHandlerWithResult<ArchiveEmployeeCommand, bool>, ArchiveEmployeeCommandHandler>();
+            services
+                .AddScoped<ICommandHandlerWithResult<UnblockEmployeeCommand, bool>, UnblockEmployeeCommandHandler>();
+            services
+                .AddScoped<ICommandHandlerWithResult<ArchiveEmployeeCommand, bool>, ArchiveEmployeeCommandHandler>();
             services.AddScoped<IQueryHandlerWithResult<GetEmployeeQuery, EmployeeResult>, GetEmployeeQueryHandler>();
-            services.AddScoped<IQueryHandlerWithResult<ListEmployeesQuery, IReadOnlyList<EmployeeResult>>, ListEmployeesQueryHandler>();
+            services
+                .AddScoped<IQueryHandlerWithResult<ListEmployeesQuery, IReadOnlyList<EmployeeResult>>,
+                    ListEmployeesQueryHandler>();
 
             return services;
         }

@@ -1,14 +1,28 @@
 using Application.CQRSInterfaces;
-using Application.UseCases.Services;
 
 namespace Application.UseCases.Employees.Commands.UnblockEmployee
 {
-    internal sealed class UnblockEmployeeCommandHandler( EmployeeService service )
+    internal sealed class UnblockEmployeeCommandHandler( EmployeeAccountOperations accounts, IUnitOfWork unitOfWork )
         : ICommandHandlerWithResult<UnblockEmployeeCommand, bool>
     {
         public Task<OperationResult<bool>> HandleAsync( UnblockEmployeeCommand command )
         {
-            return service.ChangeStatusAsync( command.Id, command.ActorId, block: false );
+            return unitOfWork.InTransactionAsync( async () =>
+            {
+                if ( await accounts.FindAsync( command.Id ) is not { } employee )
+                {
+                    return OperationResult<bool>.Failure( OperationError.NotFound );
+                }
+
+                if ( employee.Account.Unblock().IsFailure )
+                {
+                    return OperationResult<bool>.Failure( OperationError.Conflict );
+                }
+
+                await unitOfWork.CommitAsync();
+
+                return OperationResult<bool>.Success( true );
+            } );
         }
     }
 }

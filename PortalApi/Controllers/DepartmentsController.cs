@@ -59,7 +59,10 @@ namespace PortalApi.Controllers
 
             DepartmentDto department = mapper.ToDto( result.Value! );
 
-            return CreatedAtAction( nameof( Get ), new { id = department.Id }, department );
+            return CreatedAtAction( nameof( Get ), new
+            {
+                id = department.Id
+            }, department );
         }
 
         [HttpPut( "{id:guid}" )]

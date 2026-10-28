@@ -4,18 +4,20 @@ namespace Contracts.EmployeeDtos
 {
     public sealed record CreateEmployeeRequest(
         Guid DepartmentId,
-        [Required, EmailAddress, StringLength( 254 )] string Email,
-        [Required, StringLength( 128, MinimumLength = 12 )] string Password,
-        [Required, StringLength( 120 )] string FirstName,
-        [Required, StringLength( 120 )] string LastName,
+        [Required][EmailAddress][StringLength( 254 )]
+        string Email,
+        [Required][StringLength( 128, MinimumLength = 12 )]
+        string Password,
+        [Required][StringLength( 120 )] string FirstName,
+        [Required][StringLength( 120 )] string LastName,
         string? Phone,
         [Required] IReadOnlyList<string> Roles
     );
 
     public sealed record UpdateEmployeeRequest(
         Guid DepartmentId,
-        [Required, StringLength( 120 )] string FirstName,
-        [Required, StringLength( 120 )] string LastName,
+        [Required][StringLength( 120 )] string FirstName,
+        [Required][StringLength( 120 )] string LastName,
         string? Phone,
         [Required] IReadOnlyList<string> Roles
     );

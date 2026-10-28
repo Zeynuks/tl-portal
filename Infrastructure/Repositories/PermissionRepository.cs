@@ -1,0 +1,20 @@
+using Application.UseCases.Identity;
+using Infrastructure.Foundation.Database;
+using Microsoft.EntityFrameworkCore;
+
+namespace Infrastructure.Repositories
+{
+    internal sealed class PermissionRepository( TlPortalDbContext db ) : IPermissionRepository
+    {
+        public Task<bool> HasPermissionAsync( Guid accountId, string permission )
+        {
+            return (
+                from assignment in db.AccountRoles
+                join grant in db.RolePermissions on assignment.RoleId equals grant.RoleId
+                join item in db.Permissions on grant.PermissionId equals item.Id
+                where assignment.AccountId == accountId && item.Code == permission
+                select item.Id
+            ).AnyAsync();
+        }
+    }
+}

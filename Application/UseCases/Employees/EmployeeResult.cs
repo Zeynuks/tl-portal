@@ -16,7 +16,8 @@ namespace Application.UseCases.Employees
         IReadOnlyList<RoleName> Roles
     )
     {
-        public static EmployeeResult From( EmployeeProfile profile, User account, IReadOnlyDictionary<RoleName, Guid> roles )
+        public static EmployeeResult From( EmployeeProfile profile, User account,
+            IReadOnlyDictionary<RoleName, Guid> roles )
         {
             HashSet<Guid> assignedRoles = account.Roles.Select( role => role.RoleId ).ToHashSet();
 

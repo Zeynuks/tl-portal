@@ -1,5 +1,5 @@
 using Application.UseCases.Auth.Commands.Login;
-using Application.UseCases.Services;
+using Application.UseCases.Auth;
 using Contracts.AuthDtos;
 using Riok.Mapperly.Abstractions;
 

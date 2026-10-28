@@ -5,7 +5,7 @@ using Application.UseCases.CandidateInvitations.Commands.ActivateCandidate;
 using Application.UseCases.CandidateInvitations.Commands.CreateCandidateInvite;
 using Application.UseCases.CandidateInvitations.Commands.ResendCandidateInvite;
 using Application.UseCases.CandidateInvitations.Commands.RevokeCandidateInvite;
-using Application.UseCases.Services;
+using Application.UseCases.CandidateInvitations;
 using PortalApi.Mappings;
 using Contracts.CandidateInvitationDtos;
 using Domain.Identity;
@@ -78,7 +78,7 @@ namespace PortalApi.Controllers
         private ActionResult<CandidateInvitationDto> InvitationResponse( OperationResult<InvitationResult> result,
             CandidateInvitationMapper mapper )
         {
-            if ( result.Error == OperationError.Unavailable && result.Value is not null )
+            if ( result is { Error: OperationError.Unavailable, Value: not null } )
             {
                 return StatusCode( 503, mapper.ToDto( result.Value! ) );
             }

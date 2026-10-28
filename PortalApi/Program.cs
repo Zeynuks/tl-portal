@@ -5,7 +5,7 @@ using PortalApi.Mappings;
 using PortalApi.Security;
 using Application.CQRSInterfaces;
 using Application.Extensions;
-using Application.Interfaces;
+using Application.UseCases.Identity;
 using Domain.Identity;
 using Infrastructure.Extensions;
 using Infrastructure.Foundation.Database;
@@ -61,11 +61,16 @@ builder.Services.AddOptions<JwtBearerOptions>( JwtBearerDefaults.AuthenticationS
         {
             OnTokenValidated = async context =>
             {
-                IIdentityStore store = context.HttpContext.RequestServices.GetRequiredService<IIdentityStore>();
-                if ( !Guid.TryParse( context.Principal?.FindFirstValue( JwtRegisteredClaimNames.Sub ), out Guid id ) ||
-                     ( await store.FindAccountAsync( id ) )?.Status != UserStatus.Active )
+                IRefreshSessionRepository sessions =
+                    context.HttpContext.RequestServices.GetRequiredService<IRefreshSessionRepository>();
+                TimeProvider clock = context.HttpContext.RequestServices.GetRequiredService<TimeProvider>();
+                if ( !Guid.TryParse( context.Principal?.FindFirstValue( JwtRegisteredClaimNames.Sub ),
+                         out Guid accountId ) ||
+                     !Guid.TryParse( context.Principal?.FindFirstValue( JwtRegisteredClaimNames.Sid ),
+                         out Guid sessionId ) ||
+                     !await sessions.HasActiveSessionAsync( accountId, sessionId, clock.GetUtcNow().UtcDateTime ) )
                 {
-                    context.Fail( "Inactive account." );
+                    context.Fail( "Inactive session." );
                 }
             }
         };
@@ -74,7 +79,10 @@ builder.Services.AddOptions<JwtBearerOptions>( JwtBearerDefaults.AuthenticationS
 builder.Services.AddScoped<IAuthorizationHandler, PermissionHandler>();
 builder.Services.AddAuthorization( options =>
 {
-    foreach ( string code in new[] { Permission.ManageCandidateInvitations, Permission.ManageDepartments, Permission.ManageEmployees } )
+    foreach ( string code in new[]
+             {
+                 Permission.ManageCandidateInvitations, Permission.ManageDepartments, Permission.ManageEmployees
+             } )
     {
         options.AddPolicy( code, policy =>
         {
@@ -88,7 +96,11 @@ builder.Services.AddRateLimiter( options =>
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     options.AddPolicy( "identity", context => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-        _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes( 1 ) }
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 30,
+            Window = TimeSpan.FromMinutes( 1 )
+        }
     ) );
 } );
 
@@ -96,7 +108,9 @@ WebApplication app = builder.Build();
 app.UseExceptionHandler( pipeline => pipeline.Run( async context =>
 {
     Exception? exception = context.Features.Get<IExceptionHandlerFeature>()?.Error;
-    int status = exception is IdentityWriteConflictException ? StatusCodes.Status409Conflict : StatusCodes.Status500InternalServerError;
+    int status = exception is WriteConflictException
+        ? StatusCodes.Status409Conflict
+        : StatusCodes.Status500InternalServerError;
     await Results.Problem( statusCode: status ).ExecuteAsync( context );
 } ) );
 

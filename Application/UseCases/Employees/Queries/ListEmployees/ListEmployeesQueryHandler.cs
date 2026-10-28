@@ -1,9 +1,8 @@
 using Application.CQRSInterfaces;
-using Application.Interfaces;
 
 namespace Application.UseCases.Employees.Queries.ListEmployees
 {
-    internal sealed class ListEmployeesQueryHandler( IEmployeeStore store )
+    internal sealed class ListEmployeesQueryHandler( IEmployeeReadRepository repository )
         : IQueryHandlerWithResult<ListEmployeesQuery, IReadOnlyList<EmployeeResult>>
     {
         public async Task<OperationResult<IReadOnlyList<EmployeeResult>>> HandleAsync( ListEmployeesQuery query )
@@ -13,7 +12,7 @@ namespace Application.UseCases.Employees.Queries.ListEmployees
                 return OperationResult<IReadOnlyList<EmployeeResult>>.Failure( OperationError.Invalid );
             }
 
-            IReadOnlyList<EmployeeResult> employees = await store.ListAsync( query.Offset, query.Limit );
+            IReadOnlyList<EmployeeResult> employees = await repository.ListAsync( query.Offset, query.Limit );
 
             return OperationResult<IReadOnlyList<EmployeeResult>>.Success( employees );
         }

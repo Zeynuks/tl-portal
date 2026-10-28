@@ -1,13 +1,13 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
-using Application.Interfaces;
+using Application.UseCases.Identity;
 using Microsoft.AspNetCore.Authorization;
 
 namespace PortalApi.Security
 {
     internal sealed record PermissionRequirement( string Code ) : IAuthorizationRequirement;
 
-    internal sealed class PermissionHandler( IIdentityStore store )
+    internal sealed class PermissionHandler( IPermissionRepository permissions )
         : AuthorizationHandler<PermissionRequirement>
     {
         protected override async Task HandleRequirementAsync(
@@ -16,7 +16,7 @@ namespace PortalApi.Security
         )
         {
             if ( Guid.TryParse( context.User.FindFirstValue( JwtRegisteredClaimNames.Sub ), out Guid accountId ) &&
-                 await store.HasPermissionAsync( accountId, requirement.Code ) )
+                 await permissions.HasPermissionAsync( accountId, requirement.Code ) )
             {
                 context.Succeed( requirement );
             }

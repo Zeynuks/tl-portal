@@ -1,23 +1,17 @@
 using Application.CQRSInterfaces;
-using Application.Interfaces;
-using Domain.Organization;
 
 namespace Application.UseCases.Departments.Queries.GetDepartment
 {
-    internal sealed class GetDepartmentQueryHandler( IDepartmentStore store )
+    internal sealed class GetDepartmentQueryHandler( IDepartmentReadRepository repository )
         : IQueryHandlerWithResult<GetDepartmentQuery, DepartmentResult>
     {
         public async Task<OperationResult<DepartmentResult>> HandleAsync( GetDepartmentQuery query )
         {
-            Department? department = await store.FindAsync( query.Id );
-            if ( department is null )
-            {
-                return OperationResult<DepartmentResult>.Failure( OperationError.NotFound );
-            }
+            DepartmentResult? department = await repository.GetByIdAsync( query.Id );
 
-            return OperationResult<DepartmentResult>.Success(
-                new DepartmentResult( department.Id, department.Name, department.ManagerEmployeeId )
-            );
+            return department is null
+                ? OperationResult<DepartmentResult>.Failure( OperationError.NotFound )
+                : OperationResult<DepartmentResult>.Success( department );
         }
     }
 }

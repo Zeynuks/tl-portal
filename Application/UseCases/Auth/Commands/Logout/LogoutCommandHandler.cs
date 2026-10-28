@@ -1,14 +1,31 @@
 using Application.CQRSInterfaces;
-using Application.UseCases.Services;
+using Application.Interfaces;
+using Application.UseCases.Identity;
+using Domain.Identity;
 
 namespace Application.UseCases.Auth.Commands.Logout
 {
-    internal sealed class LogoutCommandHandler( AuthService service )
+    internal sealed class LogoutCommandHandler(
+        IRefreshSessionRepository sessions,
+        IIdentitySecrets secrets,
+        IUnitOfWork unitOfWork,
+        TimeProvider clock
+    )
         : ICommandHandlerWithResult<LogoutCommand, bool>
     {
         public Task<OperationResult<bool>> HandleAsync( LogoutCommand command )
         {
-            return service.LogoutAsync( command.Token );
+            return unitOfWork.InTransactionAsync( async () =>
+            {
+                RefreshSession? session = await sessions.GetByTokenHashAsync( secrets.HashToken( command.Token ) );
+                if ( session is not null )
+                {
+                    session.Revoke( clock.GetUtcNow().UtcDateTime );
+                    await unitOfWork.CommitAsync();
+                }
+
+                return OperationResult<bool>.Success( true );
+            } );
         }
     }
 }

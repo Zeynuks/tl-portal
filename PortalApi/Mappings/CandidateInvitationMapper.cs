@@ -1,6 +1,6 @@
 using Application.UseCases.CandidateInvitations.Commands.ActivateCandidate;
 using Application.UseCases.CandidateInvitations.Commands.CreateCandidateInvite;
-using Application.UseCases.Services;
+using Application.UseCases.CandidateInvitations;
 using Contracts.CandidateInvitationDtos;
 using Riok.Mapperly.Abstractions;
 

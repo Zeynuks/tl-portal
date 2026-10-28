@@ -11,7 +11,7 @@ namespace Application.Interfaces
         bool VerifyCode( string token, string code, string hash );
         string HashPassword( User user, AccountPassword password );
         bool VerifyPassword( User user, string password );
-        string CreateAccessToken( User user, DateTime expiresAt );
+        string CreateAccessToken( RefreshSession session, DateTime expiresAt );
     }
 
     public interface IInvitationSender

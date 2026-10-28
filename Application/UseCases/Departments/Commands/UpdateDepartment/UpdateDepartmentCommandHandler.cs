@@ -1,10 +1,9 @@
 using Application.CQRSInterfaces;
-using Application.Interfaces;
 using Domain.Organization;
 
 namespace Application.UseCases.Departments.Commands.UpdateDepartment
 {
-    internal sealed class UpdateDepartmentCommandHandler( IDepartmentStore store, IIdentityStore identity )
+    internal sealed class UpdateDepartmentCommandHandler( IDepartmentRepository repository, IUnitOfWork unitOfWork )
         : ICommandHandlerWithResult<UpdateDepartmentCommand, DepartmentResult>
     {
         public Task<OperationResult<DepartmentResult>> HandleAsync( UpdateDepartmentCommand command )
@@ -14,25 +13,22 @@ namespace Application.UseCases.Departments.Commands.UpdateDepartment
                 return Task.FromResult( OperationResult<DepartmentResult>.Failure( OperationError.Invalid ) );
             }
 
-            return identity.InTransactionAsync( async () =>
+            return unitOfWork.InTransactionAsync( async () =>
             {
-                Department? department = await store.FindAsync( command.Id );
+                Department? department = await repository.GetByIdAsync( command.Id );
                 if ( department is null )
                 {
                     return OperationResult<DepartmentResult>.Failure( OperationError.NotFound );
                 }
 
                 if ( command.ManagerEmployeeId is Guid employeeId &&
-                     !await store.CanManageDepartmentAsync( employeeId, department.Id ) )
+                     !await repository.CanManageDepartmentAsync( employeeId, department.Id ) )
                 {
                     return OperationResult<DepartmentResult>.Failure( OperationError.Invalid );
                 }
 
                 department.Update( command.Name, command.ManagerEmployeeId );
-                if ( !await store.SaveAsync() )
-                {
-                    return OperationResult<DepartmentResult>.Failure( OperationError.Conflict );
-                }
+                await unitOfWork.CommitAsync();
 
                 return OperationResult<DepartmentResult>.Success(
                     new DepartmentResult( department.Id, department.Name, department.ManagerEmployeeId )

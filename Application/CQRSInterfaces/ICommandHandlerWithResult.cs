@@ -29,7 +29,7 @@ namespace Application.CQRSInterfaces
         }
     }
 
-    public sealed class IdentityWriteConflictException : Exception
+    public sealed class WriteConflictException : Exception
     {
     }
 

@@ -1,14 +1,39 @@
 using Application.CQRSInterfaces;
-using Application.UseCases.Services;
+using Application.Interfaces;
+using Application.UseCases.Identity;
+using Domain.Identity;
 
 namespace Application.UseCases.Auth.Commands.Login
 {
-    internal sealed class LoginCommandHandler( AuthService service )
+    internal sealed class LoginCommandHandler(
+        IUserRepository users,
+        IIdentitySecrets secrets,
+        SessionIssuer issuer,
+        IUnitOfWork unitOfWork,
+        TimeProvider clock
+    )
         : ICommandHandlerWithResult<LoginCommand, SessionResult>
     {
         public Task<OperationResult<SessionResult>> HandleAsync( LoginCommand command )
         {
-            return service.LoginAsync( command.Email, command.Password );
+            if ( !EmailAddress.TryCreate( command.Email, out EmailAddress? address ) )
+            {
+                return Task.FromResult( OperationResult<SessionResult>.Failure( OperationError.Unauthorized ) );
+            }
+
+            return unitOfWork.InTransactionAsync( async () =>
+            {
+                User? user = await users.GetByEmailAsync( address );
+                if ( user?.Status != UserStatus.Active || !secrets.VerifyPassword( user, command.Password ) )
+                {
+                    return OperationResult<SessionResult>.Failure( OperationError.Unauthorized );
+                }
+
+                SessionResult session = issuer.Issue( user.Id, null, clock.GetUtcNow().UtcDateTime );
+                await unitOfWork.CommitAsync();
+
+                return OperationResult<SessionResult>.Success( session );
+            } );
         }
     }
 }

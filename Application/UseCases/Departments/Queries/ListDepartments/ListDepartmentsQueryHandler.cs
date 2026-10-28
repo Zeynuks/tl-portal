@@ -1,10 +1,8 @@
 using Application.CQRSInterfaces;
-using Application.Interfaces;
-using Domain.Organization;
 
 namespace Application.UseCases.Departments.Queries.ListDepartments
 {
-    internal sealed class ListDepartmentsQueryHandler( IDepartmentStore store )
+    internal sealed class ListDepartmentsQueryHandler( IDepartmentReadRepository repository )
         : IQueryHandlerWithResult<ListDepartmentsQuery, IReadOnlyList<DepartmentResult>>
     {
         public async Task<OperationResult<IReadOnlyList<DepartmentResult>>> HandleAsync( ListDepartmentsQuery query )
@@ -14,12 +12,9 @@ namespace Application.UseCases.Departments.Queries.ListDepartments
                 return OperationResult<IReadOnlyList<DepartmentResult>>.Failure( OperationError.Invalid );
             }
 
-            IReadOnlyList<Department> departments = await store.ListAsync( query.Offset, query.Limit );
-            DepartmentResult[] results = departments
-                .Select( department => new DepartmentResult( department.Id, department.Name, department.ManagerEmployeeId ) )
-                .ToArray();
+            IReadOnlyList<DepartmentResult> departments = await repository.ListAsync( query.Offset, query.Limit );
 
-            return OperationResult<IReadOnlyList<DepartmentResult>>.Success( results );
+            return OperationResult<IReadOnlyList<DepartmentResult>>.Success( departments );
         }
     }
 }

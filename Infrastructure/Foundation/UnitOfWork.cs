@@ -1,8 +1,12 @@
-﻿using Application;
+using System.Data;
+using Application;
+using Application.CQRSInterfaces;
 using Domain.Common;
 using Infrastructure.Foundation.Database;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Storage;
+using Npgsql;
 
 namespace Infrastructure.Foundation
 {
@@ -17,6 +21,51 @@ namespace Infrastructure.Foundation
             ApplyAudit( now );
 
             await dbContext.SaveChangesAsync();
+        }
+
+        public async Task<T> InTransactionAsync<T>( Func<Task<T>> action )
+        {
+            for ( int attempt = 1;; attempt++ )
+            {
+                await using IDbContextTransaction transaction = await dbContext.Database.BeginTransactionAsync(
+                    IsolationLevel.Serializable
+                );
+                try
+                {
+                    T result = await action();
+                    await transaction.CommitAsync();
+
+                    return result;
+                }
+                catch ( Exception error ) when ( IsRetryable( error ) && attempt < 4 )
+                {
+                    dbContext.ChangeTracker.Clear();
+                }
+                catch ( Exception error ) when ( IsRetryable( error ) ||
+                                                 SqlState( error ) == PostgresErrorCodes.UniqueViolation )
+                {
+                    throw new WriteConflictException();
+                }
+            }
+        }
+
+        private static bool IsRetryable( Exception error )
+        {
+            return error is DbUpdateConcurrencyException ||
+                   SqlState( error ) is PostgresErrorCodes.SerializationFailure or PostgresErrorCodes.DeadlockDetected;
+        }
+
+        private static string? SqlState( Exception error )
+        {
+            for ( Exception? current = error; current is not null; current = current.InnerException )
+            {
+                if ( current is PostgresException postgresError )
+                {
+                    return postgresError.SqlState;
+                }
+            }
+
+            return null;
         }
 
         private void ApplySoftDelete( DateTime now )

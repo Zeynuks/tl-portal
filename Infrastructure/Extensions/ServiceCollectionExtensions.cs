@@ -1,9 +1,15 @@
 using System.Text;
 using Application;
 using Application.Interfaces;
+using Application.UseCases.CandidateInvitations;
+using Application.UseCases.Candidates;
+using Application.UseCases.Departments;
+using Application.UseCases.Employees;
+using Application.UseCases.Identity;
 using Domain.Identity;
 using Infrastructure.Foundation;
 using Infrastructure.Foundation.Database;
+using Infrastructure.Repositories;
 using Infrastructure.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -15,7 +21,8 @@ namespace Infrastructure.Extensions
 {
     public static class ServiceCollectionExtensions
     {
-        public static IServiceCollection AddInfrastructure( this IServiceCollection services, IConfiguration configuration )
+        public static IServiceCollection AddInfrastructure( this IServiceCollection services,
+            IConfiguration configuration )
         {
             string? connection = configuration.GetConnectionString( "DefaultConnection" );
             if ( string.IsNullOrWhiteSpace( connection ) )
@@ -41,9 +48,16 @@ namespace Infrastructure.Extensions
                 postgres => postgres.SetPostgresVersion( 16, 0 )
             ) );
             services.AddScoped<IUnitOfWork, UnitOfWork>();
-            services.AddScoped<IIdentityStore, IdentityStore>();
-            services.AddScoped<IDepartmentStore, DepartmentStore>();
-            services.AddScoped<IEmployeeStore, EmployeeStore>();
+            services.AddScoped<IUserRepository, UserRepository>();
+            services.AddScoped<IRoleRepository, RoleRepository>();
+            services.AddScoped<IPermissionRepository, PermissionRepository>();
+            services.AddScoped<IRefreshSessionRepository, RefreshSessionRepository>();
+            services.AddScoped<ICandidateInvitationRepository, CandidateInvitationRepository>();
+            services.AddScoped<ICandidateRepository, CandidateRepository>();
+            services.AddScoped<IDepartmentRepository, DepartmentRepository>();
+            services.AddScoped<IDepartmentReadRepository, DepartmentReadRepository>();
+            services.AddScoped<IEmployeeRepository, EmployeeRepository>();
+            services.AddScoped<IEmployeeReadRepository, EmployeeReadRepository>();
             services.AddScoped<IIdentitySecrets, IdentitySecrets>();
             services.AddScoped<IInvitationSender, MailpitInvitationSender>();
             services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();

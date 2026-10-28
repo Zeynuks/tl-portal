@@ -1,26 +1,14 @@
-using Application;
-using Application.Interfaces;
+using Application.UseCases.Departments;
 using Domain.Identity;
 using Domain.Organization;
 using Infrastructure.Foundation.Database;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 
-namespace Infrastructure.Services
+namespace Infrastructure.Repositories
 {
-    internal sealed class DepartmentStore( TlPortalDbContext db, IUnitOfWork unitOfWork ) : IDepartmentStore
+    internal sealed class DepartmentRepository( TlPortalDbContext db ) : IDepartmentRepository
     {
-        public async Task<IReadOnlyList<Department>> ListAsync( int offset, int limit )
-        {
-            return await db.Departments.AsNoTracking()
-                .OrderBy( department => department.Name )
-                .ThenBy( department => department.Id )
-                .Skip( offset )
-                .Take( limit )
-                .ToListAsync();
-        }
-
-        public Task<Department?> FindAsync( Guid id )
+        public Task<Department?> GetByIdAsync( Guid id )
         {
             return db.Departments.SingleOrDefaultAsync( department => department.Id == id );
         }
@@ -49,22 +37,9 @@ namespace Infrastructure.Services
             db.Departments.Add( department );
         }
 
-        public async Task<bool> SaveAsync()
+        public async Task<IReadOnlyList<Department>> FindManagedDepartmentsAsync( Guid employeeId )
         {
-            try
-            {
-                await unitOfWork.CommitAsync();
-                return true;
-            }
-            catch ( DbUpdateConcurrencyException )
-            {
-                return false;
-            }
-            catch ( DbUpdateException exception ) when ( exception.InnerException is PostgresException
-                { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "IX_Department_Name" } )
-            {
-                return false;
-            }
+            return await db.Departments.Where( department => department.ManagerEmployeeId == employeeId ).ToListAsync();
         }
     }
 }

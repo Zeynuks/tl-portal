@@ -57,12 +57,15 @@ namespace Infrastructure.Services
                    PasswordVerificationResult.Failed;
         }
 
-        public string CreateAccessToken( User user, DateTime expiresAt )
+        public string CreateAccessToken( RefreshSession session, DateTime expiresAt )
         {
             JwtSecurityToken token = new(
-                issuer: jwt.Issuer,
-                audience: jwt.Audience,
-                claims: [ new Claim( JwtRegisteredClaimNames.Sub, user.Id.ToString() ) ],
+                jwt.Issuer,
+                jwt.Audience,
+                [
+                    new Claim( JwtRegisteredClaimNames.Sub, session.AccountId.ToString() ),
+                    new Claim( JwtRegisteredClaimNames.Sid, session.Id.ToString() )
+                ],
                 expires: expiresAt,
                 signingCredentials: new SigningCredentials( jwt.Key, SecurityAlgorithms.HmacSha256 )
             );
