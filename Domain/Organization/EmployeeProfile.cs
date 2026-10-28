@@ -26,9 +26,16 @@ namespace Domain.Organization
                 departmentId,
                 name.FirstName,
                 name.LastName,
-                phone,
+                phone?.Trim(),
                 avatarFileId
             );
+        }
+
+        public void Update( Guid departmentId, PersonName name, string? phone )
+        {
+            DepartmentId = departmentId;
+            Name = name;
+            Phone = phone?.Trim();
         }
 
         private EmployeeProfile(

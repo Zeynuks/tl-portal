@@ -4,25 +4,28 @@ using Domain.Organization;
 
 namespace Application.UseCases.Departments.Commands.ArchiveDepartment
 {
-    internal sealed class ArchiveDepartmentCommandHandler( IDepartmentStore store, TimeProvider timeProvider )
+    internal sealed class ArchiveDepartmentCommandHandler( IDepartmentStore store, IIdentityStore identity, TimeProvider timeProvider )
         : ICommandHandlerWithResult<ArchiveDepartmentCommand, bool>
     {
-        public async Task<OperationResult<bool>> HandleAsync( ArchiveDepartmentCommand command )
+        public Task<OperationResult<bool>> HandleAsync( ArchiveDepartmentCommand command )
         {
-            Department? department = await store.FindAsync( command.Id );
-            if ( department is null )
+            return identity.InTransactionAsync( async () =>
             {
-                return OperationResult<bool>.Failure( OperationError.NotFound );
-            }
+                Department? department = await store.FindAsync( command.Id );
+                if ( department is null )
+                {
+                    return OperationResult<bool>.Failure( OperationError.NotFound );
+                }
 
-            bool hasEmployeesOrVacancies = await store.HasEmployeesOrVacanciesAsync( department.Id );
-            if ( department.Archive( hasEmployeesOrVacancies, timeProvider.GetUtcNow().UtcDateTime ).IsFailure ||
-                 !await store.SaveAsync() )
-            {
-                return OperationResult<bool>.Failure( OperationError.Conflict );
-            }
+                bool hasEmployeesOrVacancies = await store.HasEmployeesOrVacanciesAsync( department.Id );
+                if ( department.Archive( hasEmployeesOrVacancies, timeProvider.GetUtcNow().UtcDateTime ).IsFailure ||
+                     !await store.SaveAsync() )
+                {
+                    return OperationResult<bool>.Failure( OperationError.Conflict );
+                }
 
-            return OperationResult<bool>.Success( true );
+                return OperationResult<bool>.Success( true );
+            } );
         }
     }
 }

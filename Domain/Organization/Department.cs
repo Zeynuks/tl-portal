@@ -22,6 +22,11 @@ namespace Domain.Organization
             ManagerEmployeeId = managerEmployeeId;
         }
 
+        public void ClearManager()
+        {
+            ManagerEmployeeId = null;
+        }
+
         public Result Archive( bool hasEmployeesOrVacancies, DateTime now )
         {
             if ( hasEmployeesOrVacancies )

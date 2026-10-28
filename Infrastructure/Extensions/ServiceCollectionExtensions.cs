@@ -43,6 +43,7 @@ namespace Infrastructure.Extensions
             services.AddScoped<IUnitOfWork, UnitOfWork>();
             services.AddScoped<IIdentityStore, IdentityStore>();
             services.AddScoped<IDepartmentStore, DepartmentStore>();
+            services.AddScoped<IEmployeeStore, EmployeeStore>();
             services.AddScoped<IIdentitySecrets, IdentitySecrets>();
             services.AddScoped<IInvitationSender, MailpitInvitationSender>();
             services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();

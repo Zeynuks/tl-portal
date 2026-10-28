@@ -12,6 +12,14 @@ using Application.UseCases.Departments.Queries.GetDepartment;
 using Application.UseCases.Departments.Commands.CreateDepartment;
 using Application.UseCases.Departments.Commands.UpdateDepartment;
 using Application.UseCases.Departments.Commands.ArchiveDepartment;
+using Application.UseCases.Employees;
+using Application.UseCases.Employees.Commands.CreateEmployee;
+using Application.UseCases.Employees.Commands.UpdateEmployee;
+using Application.UseCases.Employees.Commands.BlockEmployee;
+using Application.UseCases.Employees.Commands.UnblockEmployee;
+using Application.UseCases.Employees.Commands.ArchiveEmployee;
+using Application.UseCases.Employees.Queries.GetEmployee;
+using Application.UseCases.Employees.Queries.ListEmployees;
 using Application.UseCases.Services;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -37,6 +45,15 @@ namespace Application.Extensions
             services.AddScoped<ICommandHandlerWithResult<CreateDepartmentCommand, DepartmentResult>, CreateDepartmentCommandHandler>();
             services.AddScoped<ICommandHandlerWithResult<UpdateDepartmentCommand, DepartmentResult>, UpdateDepartmentCommandHandler>();
             services.AddScoped<ICommandHandlerWithResult<ArchiveDepartmentCommand, bool>, ArchiveDepartmentCommandHandler>();
+
+            services.AddScoped<EmployeeService>();
+            services.AddScoped<ICommandHandlerWithResult<CreateEmployeeCommand, EmployeeResult>, CreateEmployeeCommandHandler>();
+            services.AddScoped<ICommandHandlerWithResult<UpdateEmployeeCommand, EmployeeResult>, UpdateEmployeeCommandHandler>();
+            services.AddScoped<ICommandHandlerWithResult<BlockEmployeeCommand, bool>, BlockEmployeeCommandHandler>();
+            services.AddScoped<ICommandHandlerWithResult<UnblockEmployeeCommand, bool>, UnblockEmployeeCommandHandler>();
+            services.AddScoped<ICommandHandlerWithResult<ArchiveEmployeeCommand, bool>, ArchiveEmployeeCommandHandler>();
+            services.AddScoped<IQueryHandlerWithResult<GetEmployeeQuery, EmployeeResult>, GetEmployeeQueryHandler>();
+            services.AddScoped<IQueryHandlerWithResult<ListEmployeesQuery, IReadOnlyList<EmployeeResult>>, ListEmployeesQueryHandler>();
 
             return services;
         }

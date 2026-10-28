@@ -8,6 +8,8 @@ namespace Domain.Identity
 
         public const string ManageDepartments = "DepartmentManage";
 
+        public const string ManageEmployees = "EmployeeManage";
+
         public string Code { get; private set; }
         public string? Description { get; private set; }
 

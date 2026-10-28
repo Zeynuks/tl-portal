@@ -25,6 +25,7 @@ builder.Services.AddApplication();
 builder.Services.AddSingleton<AuthMapper>();
 builder.Services.AddSingleton<CandidateInvitationMapper>();
 builder.Services.AddSingleton<DepartmentMapper>();
+builder.Services.AddSingleton<EmployeeMapper>();
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
 builder.Services.AddEndpointsApiExplorer();
@@ -73,7 +74,7 @@ builder.Services.AddOptions<JwtBearerOptions>( JwtBearerDefaults.AuthenticationS
 builder.Services.AddScoped<IAuthorizationHandler, PermissionHandler>();
 builder.Services.AddAuthorization( options =>
 {
-    foreach ( string code in new[] { Permission.ManageCandidateInvitations, Permission.ManageDepartments } )
+    foreach ( string code in new[] { Permission.ManageCandidateInvitations, Permission.ManageDepartments, Permission.ManageEmployees } )
     {
         options.AddPolicy( code, policy =>
         {

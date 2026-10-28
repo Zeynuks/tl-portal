@@ -54,6 +54,23 @@ namespace Domain.Identity
             return Result.Success();
         }
 
+        public Result Unblock()
+        {
+            if ( Status != UserStatus.Blocked || DeletedAt is not null )
+            {
+                return Result.Failure( "Разблокировать можно только заблокированную учётную запись." );
+            }
+
+            Status = UserStatus.Active;
+
+            return Result.Success();
+        }
+
+        public void Archive( DateTime now )
+        {
+            DeletedAt ??= now;
+        }
+
         public Result AssignRole( Guid roleId )
         {
             if ( roleId == Guid.Empty )

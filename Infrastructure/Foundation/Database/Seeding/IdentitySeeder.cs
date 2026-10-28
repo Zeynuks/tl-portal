@@ -8,7 +8,8 @@ namespace Infrastructure.Foundation.Database.Seeding
         private static readonly (string Code, string Description, RoleName[] Roles)[] _defaultPermissions =
         [
             ( Permission.ManageCandidateInvitations, "Управление приглашениями кандидатов", [ RoleName.Admin, RoleName.Recruiter ] ),
-            ( Permission.ManageDepartments, "Управление подразделениями", [ RoleName.Admin ] )
+            ( Permission.ManageDepartments, "Управление подразделениями", [ RoleName.Admin ] ),
+            ( Permission.ManageEmployees, "Управление сотрудниками", [ RoleName.Admin ] )
         ];
 
         internal static void Seed( TlPortalDbContext context )

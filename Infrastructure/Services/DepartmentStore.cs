@@ -38,7 +38,9 @@ namespace Infrastructure.Services
 
         public async Task<bool> HasEmployeesOrVacanciesAsync( Guid departmentId )
         {
-            return await db.EmployeeProfiles.AnyAsync( employee => employee.DepartmentId == departmentId ) ||
+            return await db.EmployeeProfiles.AnyAsync( employee =>
+                       employee.DepartmentId == departmentId &&
+                       db.Accounts.Any( account => account.Id == employee.AccountId ) ) ||
                    await db.Vacancies.AnyAsync( vacancy => vacancy.DepartmentId == departmentId );
         }
 
