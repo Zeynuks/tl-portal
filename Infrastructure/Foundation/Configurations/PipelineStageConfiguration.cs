@@ -16,10 +16,10 @@ namespace Infrastructure.Foundation.Configurations
                 .ValueGeneratedNever();
 
             builder.HasIndex( x => new
-            {
-                x.VacancyId,
-                x.Position
-            } )
+                {
+                    x.VacancyId,
+                    x.Position
+                } )
                 .IsUnique();
         }
     }

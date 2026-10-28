@@ -21,7 +21,9 @@ namespace Infrastructure.Foundation.Database.Seeding
             if ( !EmailAddress.TryCreate( email, out EmailAddress? address ) ||
                  !AccountPassword.TryCreate( password, out AccountPassword? validPassword ) )
             {
-                throw new InvalidOperationException( "Configure a development admin email and a password of 12–128 characters." );
+                throw new InvalidOperationException(
+                    "Configure a development admin email and a password of 12–128 characters."
+                );
             }
 
             await using AsyncServiceScope scope = services.CreateAsyncScope();

@@ -7,7 +7,10 @@ namespace Infrastructure.Foundation.Database.Seeding
     {
         private static readonly (string Code, string Description, RoleName[] Roles)[] _defaultPermissions =
         [
-            ( Permission.ManageCandidateInvitations, "Управление приглашениями кандидатов", [ RoleName.Admin, RoleName.Recruiter ] ),
+            ( Permission.ManageCandidateInvitations,
+                "Управление приглашениями кандидатов",
+                [ RoleName.Admin, RoleName.Recruiter ]
+            ),
             ( Permission.ManageDepartments, "Управление подразделениями", [ RoleName.Admin ] ),
             ( Permission.ManageEmployees, "Управление сотрудниками", [ RoleName.Admin ] )
         ];
@@ -28,7 +31,8 @@ namespace Infrastructure.Foundation.Database.Seeding
 
         internal static async Task SeedAsync( TlPortalDbContext context, CancellationToken cancellationToken )
         {
-            IEnumerable<string> appliedMigrations = await context.Database.GetAppliedMigrationsAsync( cancellationToken );
+            IEnumerable<string> appliedMigrations =
+                await context.Database.GetAppliedMigrationsAsync( cancellationToken );
             if ( !appliedMigrations.Any() )
             {
                 return;
@@ -56,7 +60,7 @@ namespace Infrastructure.Foundation.Database.Seeding
                 context.Roles.Add( role );
             }
 
-            foreach ( (string code, string description, RoleName[] grantedRoles) in _defaultPermissions )
+            foreach ( ( string code, string description, RoleName[] grantedRoles ) in _defaultPermissions )
             {
                 if ( permissionCodes.Contains( code ) )
                 {

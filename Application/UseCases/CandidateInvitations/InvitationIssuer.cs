@@ -25,8 +25,12 @@ namespace Application.UseCases.CandidateInvitations
             );
             invitations.Add( invitation );
 
-            return new Delivery( account.Email.Value, token, code,
-                new InvitationResult( invitation.Id, invitation.ExpiresAt ) );
+            return new Delivery(
+                account.Email.Value,
+                token,
+                code,
+                new InvitationResult( invitation.Id, invitation.ExpiresAt )
+            );
         }
 
         public async Task<OperationResult<InvitationResult>> SendAsync( OperationResult<Delivery> result )

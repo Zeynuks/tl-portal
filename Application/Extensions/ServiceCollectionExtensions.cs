@@ -33,25 +33,19 @@ namespace Application.Extensions
             services.AddSingleton( TimeProvider.System );
             services.AddScoped<SessionIssuer>();
             services.AddScoped<InvitationIssuer>();
-            services
-                .AddScoped<ICommandHandlerWithResult<CreateCandidateInviteCommand, InvitationResult>,
-                    CreateCandidateInviteCommandHandler>();
-            services
-                .AddScoped<ICommandHandlerWithResult<ResendCandidateInviteCommand, InvitationResult>,
-                    ResendCandidateInviteCommandHandler>();
-            services
-                .AddScoped<ICommandHandlerWithResult<RevokeCandidateInviteCommand, bool>,
-                    RevokeCandidateInviteCommandHandler>();
-            services
-                .AddScoped<ICommandHandlerWithResult<ActivateCandidateCommand, bool>,
-                    ActivateCandidateCommandHandler>();
+            services.AddScoped<ICommandHandlerWithResult<CreateCandidateInviteCommand, InvitationResult>,
+                CreateCandidateInviteCommandHandler>();
+            services.AddScoped<ICommandHandlerWithResult<ResendCandidateInviteCommand, InvitationResult>,
+                ResendCandidateInviteCommandHandler>();
+            services.AddScoped<ICommandHandlerWithResult<RevokeCandidateInviteCommand, bool>,
+                RevokeCandidateInviteCommandHandler>();
+            services.AddScoped<ICommandHandlerWithResult<ActivateCandidateCommand, bool>,
+                ActivateCandidateCommandHandler>();
             services.AddScoped<ICommandHandlerWithResult<LoginCommand, SessionResult>, LoginCommandHandler>();
             services.AddScoped<ICommandHandlerWithResult<RefreshCommand, SessionResult>, RefreshCommandHandler>();
             services.AddScoped<ICommandHandlerWithResult<LogoutCommand, bool>, LogoutCommandHandler>();
-
-            services
-                .AddScoped<IQueryHandlerWithResult<ListDepartmentsQuery, IReadOnlyList<DepartmentResult>>,
-                    ListDepartmentsQueryHandler>();
+            services.AddScoped<IQueryHandlerWithResult<ListDepartmentsQuery, IReadOnlyList<DepartmentResult>>,
+                ListDepartmentsQueryHandler>();
             services
                 .AddScoped<IQueryHandlerWithResult<GetDepartmentQuery, DepartmentResult>, GetDepartmentQueryHandler>();
             services
@@ -63,23 +57,19 @@ namespace Application.Extensions
             services
                 .AddScoped<ICommandHandlerWithResult<ArchiveDepartmentCommand, bool>,
                     ArchiveDepartmentCommandHandler>();
-
             services.AddScoped<EmployeeAccountOperations>();
-            services
-                .AddScoped<ICommandHandlerWithResult<CreateEmployeeCommand, EmployeeResult>,
-                    CreateEmployeeCommandHandler>();
-            services
-                .AddScoped<ICommandHandlerWithResult<UpdateEmployeeCommand, EmployeeResult>,
-                    UpdateEmployeeCommandHandler>();
+            services.AddScoped<ICommandHandlerWithResult<CreateEmployeeCommand, EmployeeResult>,
+                CreateEmployeeCommandHandler>();
+            services.AddScoped<ICommandHandlerWithResult<UpdateEmployeeCommand, EmployeeResult>,
+                UpdateEmployeeCommandHandler>();
             services.AddScoped<ICommandHandlerWithResult<BlockEmployeeCommand, bool>, BlockEmployeeCommandHandler>();
             services
                 .AddScoped<ICommandHandlerWithResult<UnblockEmployeeCommand, bool>, UnblockEmployeeCommandHandler>();
             services
                 .AddScoped<ICommandHandlerWithResult<ArchiveEmployeeCommand, bool>, ArchiveEmployeeCommandHandler>();
             services.AddScoped<IQueryHandlerWithResult<GetEmployeeQuery, EmployeeResult>, GetEmployeeQueryHandler>();
-            services
-                .AddScoped<IQueryHandlerWithResult<ListEmployeesQuery, IReadOnlyList<EmployeeResult>>,
-                    ListEmployeesQueryHandler>();
+            services.AddScoped<IQueryHandlerWithResult<ListEmployeesQuery, IReadOnlyList<EmployeeResult>>,
+                ListEmployeesQueryHandler>();
 
             return services;
         }

@@ -30,10 +30,10 @@ namespace Infrastructure.Foundation.Configurations
             builder.HasOne<ChatParticipant>()
                 .WithMany()
                 .HasForeignKey( x => new
-            {
-                x.ApplicationId,
-                x.AuthorAccountId
-            } )
+                {
+                    x.ApplicationId,
+                    x.AuthorAccountId
+                } )
                 .OnDelete( DeleteBehavior.Restrict );
 
             builder.HasMany( x => x.Attachments )

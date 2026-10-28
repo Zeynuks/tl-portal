@@ -75,8 +75,10 @@ namespace PortalApi.Controllers
 
         private Guid ActorId => Guid.Parse( User.FindFirstValue( JwtRegisteredClaimNames.Sub )! );
 
-        private ActionResult<CandidateInvitationDto> InvitationResponse( OperationResult<InvitationResult> result,
-            CandidateInvitationMapper mapper )
+        private ActionResult<CandidateInvitationDto> InvitationResponse(
+            OperationResult<InvitationResult> result,
+            CandidateInvitationMapper mapper
+        )
         {
             if ( result is { Error: OperationError.Unavailable, Value: not null } )
             {

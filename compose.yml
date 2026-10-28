@@ -1,0 +1,47 @@
+services:
+  portalapi:
+    build:
+      context: .
+      dockerfile: PortalApi/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_HTTP_PORTS: "8080"
+      ConnectionStrings__DefaultConnection: >-
+        Host=postgres;Port=5432;Database=tlportal;Username=tlportal;Password="${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}"
+      JwtOptions__Secret: ${JwtOptions__Secret:-}
+      DevelopmentAdmin__Email: ${DevelopmentAdmin__Email:-}
+      DevelopmentAdmin__Password: ${DevelopmentAdmin__Password:-}
+      Mailpit__Host: mailpit
+      Mailpit__ActivationUrl: http://localhost:8080/swagger/index.html
+    ports:
+      - "127.0.0.1:8080:8080"
+
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: tlportal
+      POSTGRES_USER: tlportal
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD", "pg_isready", "-h", "127.0.0.1", "-U", "tlportal", "-d", "tlportal" ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+
+volumes:
+  postgres-data:

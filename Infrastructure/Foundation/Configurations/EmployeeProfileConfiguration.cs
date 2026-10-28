@@ -1,3 +1,4 @@
+using Domain.Common;
 using Domain.Files;
 using Domain.Identity;
 using Domain.Organization;
@@ -14,9 +15,11 @@ namespace Infrastructure.Foundation.Configurations
 
             builder.Ignore( x => x.Name );
 
-            builder.Property<string>( "FirstName" );
+            builder.Property<string>( "FirstName" )
+                .HasMaxLength( PersonName.MaxLength );
 
-            builder.Property<string>( "LastName" );
+            builder.Property<string>( "LastName" )
+                .HasMaxLength( PersonName.MaxLength );
 
             builder.HasKey( x => x.Id );
 
@@ -30,12 +33,12 @@ namespace Infrastructure.Foundation.Configurations
                 .WithMany()
                 .HasForeignKey( x => x.AccountId )
                 .OnDelete( DeleteBehavior.Restrict );
-            
+
             builder.HasOne<Department>()
                 .WithMany()
                 .HasForeignKey( x => x.DepartmentId )
                 .OnDelete( DeleteBehavior.Restrict );
-            
+
             builder.HasOne<StoredFile>()
                 .WithMany()
                 .HasForeignKey( x => x.AvatarFileId )

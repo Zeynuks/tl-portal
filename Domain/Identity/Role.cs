@@ -4,7 +4,7 @@ namespace Domain.Identity
 {
     public sealed class Role : Entity<Guid>
     {
-        private readonly List<RolePermission> _permissions = [];
+        private readonly List<RolePermission> _permissions = [ ];
 
         public IReadOnlyCollection<RolePermission> Permissions => _permissions.AsReadOnly();
 

@@ -5,6 +5,8 @@ namespace Domain.Identity
 {
     public sealed record EmailAddress
     {
+        public const int MaxLength = 254;
+
         public string Value { get; }
 
         private EmailAddress( string value )
@@ -26,7 +28,7 @@ namespace Domain.Identity
         {
             string? normalized = value?.Trim().ToLowerInvariant();
             if ( string.IsNullOrEmpty( normalized ) ||
-                 normalized.Length > 254 ||
+                 normalized.Length > MaxLength ||
                  !MailAddress.TryCreate( normalized, out MailAddress? parsed ) ||
                  !string.Equals( parsed.Address, normalized, StringComparison.Ordinal ) )
             {

@@ -22,10 +22,10 @@ namespace Infrastructure.Foundation.Configurations
             builder.Ignore( x => x.DomainEvents );
 
             builder.HasIndex( x => new
-            {
-                x.CandidateId,
-                x.VacancyId
-            } )
+                {
+                    x.CandidateId,
+                    x.VacancyId
+                } )
                 .IsUnique();
 
             builder.HasOne<Candidate>()

@@ -21,7 +21,8 @@ namespace Infrastructure.Foundation.Configurations
             builder.Ignore( x => x.DomainEvents );
 
             builder.Property( x => x.Email )
-                .HasConversion( email => email.Value, value => EmailAddress.Create( value ) );
+                .HasConversion( email => email.Value, value => EmailAddress.Create( value ) )
+                .HasMaxLength( EmailAddress.MaxLength );
 
             builder.HasIndex( x => x.Email )
                 .IsUnique();

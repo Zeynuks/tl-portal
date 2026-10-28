@@ -1,3 +1,4 @@
+using Domain.Common;
 using Domain.Files;
 using Domain.Identity;
 using Domain.Recruitment;
@@ -14,9 +15,11 @@ namespace Infrastructure.Foundation.Configurations
 
             builder.Ignore( x => x.Name );
 
-            builder.Property<string>( "FirstName" );
+            builder.Property<string>( "FirstName" )
+                .HasMaxLength( PersonName.MaxLength );
 
-            builder.Property<string>( "LastName" );
+            builder.Property<string>( "LastName" )
+                .HasMaxLength( PersonName.MaxLength );
 
             builder.HasKey( x => x.Id );
 

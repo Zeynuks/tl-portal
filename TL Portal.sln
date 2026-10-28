@@ -9,6 +9,7 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "SolutionItems", "SolutionIt
 		SPEC.md = SPEC.md
 		AGENTS.md = AGENTS.md
 		README.md = README.md
+		compose.yml = compose.yml
 	EndProjectSection
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Infrastructure", "Infrastructure\Infrastructure.csproj", "{FD4A8F42-A2B2-4419-847B-274478380456}"

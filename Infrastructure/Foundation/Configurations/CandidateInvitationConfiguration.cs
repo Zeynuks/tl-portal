@@ -18,6 +18,12 @@ namespace Infrastructure.Foundation.Configurations
             builder.Property( x => x.Id )
                 .ValueGeneratedNever();
 
+            builder.Property( x => x.TokenHash )
+                .HasMaxLength( 64 );
+
+            builder.Property( x => x.CodeHash )
+                .HasMaxLength( 64 );
+
             builder.HasIndex( x => x.TokenHash )
                 .IsUnique();
 

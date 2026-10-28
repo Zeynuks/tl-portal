@@ -16,8 +16,11 @@ namespace Application.UseCases.Employees
         IReadOnlyList<RoleName> Roles
     )
     {
-        public static EmployeeResult From( EmployeeProfile profile, User account,
-            IReadOnlyDictionary<RoleName, Guid> roles )
+        public static EmployeeResult From(
+            EmployeeProfile profile,
+            User account,
+            IReadOnlyDictionary<RoleName, Guid> roles
+        )
         {
             HashSet<Guid> assignedRoles = account.Roles.Select( role => role.RoleId ).ToHashSet();
 
@@ -31,7 +34,10 @@ namespace Application.UseCases.Employees
                 profile.Phone,
                 profile.AvatarFileId,
                 account.Status,
-                roles.Where( role => assignedRoles.Contains( role.Value ) ).Select( role => role.Key ).Order().ToArray()
+                roles.Where( role => assignedRoles.Contains( role.Value ) )
+                    .Select( role => role.Key )
+                    .Order()
+                    .ToArray()
             );
         }
     }

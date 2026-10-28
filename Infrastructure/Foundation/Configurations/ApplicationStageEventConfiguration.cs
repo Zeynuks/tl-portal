@@ -17,10 +17,10 @@ namespace Infrastructure.Foundation.Configurations
                 .ValueGeneratedNever();
 
             builder.HasIndex( x => new
-            {
-                x.ApplicationId,
-                x.SequenceNumber
-            } )
+                {
+                    x.ApplicationId,
+                    x.SequenceNumber
+                } )
                 .IsUnique();
 
             builder.HasOne<PipelineStage>()
