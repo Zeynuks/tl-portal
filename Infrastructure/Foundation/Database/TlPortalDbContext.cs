@@ -32,8 +32,6 @@ namespace Infrastructure.Foundation.Database
         public DbSet<ApplicationDecision> ApplicationDecisions => Set<ApplicationDecision>();
         public DbSet<RejectionReason> RejectionReasons => Set<RejectionReason>();
         public DbSet<ApplicationNote> ApplicationNotes => Set<ApplicationNote>();
-        public DbSet<Interview> Interviews => Set<Interview>();
-        public DbSet<InterviewFeedback> InterviewFeedback => Set<InterviewFeedback>();
         public DbSet<ChatThread> ChatThreads => Set<ChatThread>();
         public DbSet<ChatParticipant> ChatParticipants => Set<ChatParticipant>();
         public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();

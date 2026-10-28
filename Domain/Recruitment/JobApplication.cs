@@ -71,14 +71,21 @@ namespace Domain.Recruitment
                     initialStage.Id,
                     1,
                     changedByAccountId,
-                    now
+                    now,
+                    null
                 )
             );
 
             return Result<JobApplication>.Success( application );
         }
 
-        public Result MoveTo( PipelineStage stage, int expectedSequence, Guid changedByAccountId, DateTime now )
+        public Result MoveTo(
+            PipelineStage stage,
+            int expectedSequence,
+            Guid changedByAccountId,
+            DateTime now,
+            string? feedback = null
+        )
         {
             ApplicationStageEvent? previous = _stageHistory.MaxBy( entry => entry.SequenceNumber );
             if ( Decision is not null || stage.VacancyId != VacancyId || stage.ArchivedAt is not null
@@ -86,6 +93,8 @@ namespace Domain.Recruitment
             {
                 return Result.Failure( "Переход на выбранный этап недоступен." );
             }
+
+            string? transitionFeedback = string.IsNullOrWhiteSpace( feedback ) ? null : feedback.Trim();
 
             Revision++;
             _stageHistory.Add(
@@ -95,7 +104,8 @@ namespace Domain.Recruitment
                     stage.Id,
                     previous.SequenceNumber + 1,
                     changedByAccountId,
-                    now
+                    now,
+                    transitionFeedback
                 )
             );
 

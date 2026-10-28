@@ -518,6 +518,9 @@ namespace Infrastructure.Foundation.Migrations
                 b.Property<Guid>( "ChangedByAccountId" )
                     .HasColumnType( "uuid" );
 
+                b.Property<string>( "Feedback" )
+                    .HasColumnType( "text" );
+
                 b.Property<Guid?>( "FromStageId" )
                     .HasColumnType( "uuid" );
 
@@ -582,70 +585,6 @@ namespace Infrastructure.Foundation.Migrations
                 b.HasIndex( "AvatarFileId" );
 
                 b.ToTable( "Candidate", ( string )null );
-            } );
-
-            modelBuilder.Entity( "Domain.Recruitment.Interview", b =>
-            {
-                b.Property<Guid>( "Id" )
-                    .HasColumnType( "uuid" );
-
-                b.Property<Guid>( "ApplicationId" )
-                    .HasColumnType( "uuid" );
-
-                b.Property<DateTime>( "CreatedAt" )
-                    .HasColumnType( "timestamp with time zone" );
-
-                b.Property<DateTime>( "EndsAt" )
-                    .HasColumnType( "timestamp with time zone" );
-
-                b.Property<Guid>( "InterviewerEmployeeId" )
-                    .HasColumnType( "uuid" );
-
-                b.Property<DateTime>( "StartsAt" )
-                    .HasColumnType( "timestamp with time zone" );
-
-                b.Property<string>( "Status" )
-                    .IsRequired()
-                    .HasColumnType( "text" );
-
-                b.Property<string>( "Type" )
-                    .IsRequired()
-                    .HasColumnType( "text" );
-
-                b.Property<DateTime?>( "UpdatedAt" )
-                    .HasColumnType( "timestamp with time zone" );
-
-                b.HasKey( "Id" );
-
-                b.HasIndex( "InterviewerEmployeeId" );
-
-                b.HasIndex( "ApplicationId", "StartsAt" );
-
-                b.ToTable( "Interview", ( string )null );
-            } );
-
-            modelBuilder.Entity( "Domain.Recruitment.InterviewFeedback", b =>
-            {
-                b.Property<Guid>( "InterviewId" )
-                    .HasColumnType( "uuid" );
-
-                b.Property<string>( "Comment" )
-                    .IsRequired()
-                    .HasColumnType( "text" );
-
-                b.Property<DateTime>( "CreatedAt" )
-                    .HasColumnType( "timestamp with time zone" );
-
-                b.Property<string>( "Recommendation" )
-                    .IsRequired()
-                    .HasColumnType( "text" );
-
-                b.Property<int>( "Score" )
-                    .HasColumnType( "integer" );
-
-                b.HasKey( "InterviewId" );
-
-                b.ToTable( "InterviewFeedback", ( string )null );
             } );
 
             modelBuilder.Entity( "Domain.Recruitment.JobApplication", b =>
@@ -1051,30 +990,6 @@ namespace Infrastructure.Foundation.Migrations
                     .OnDelete( DeleteBehavior.Restrict );
             } );
 
-            modelBuilder.Entity( "Domain.Recruitment.Interview", b =>
-            {
-                b.HasOne( "Domain.Recruitment.JobApplication", null )
-                    .WithMany()
-                    .HasForeignKey( "ApplicationId" )
-                    .OnDelete( DeleteBehavior.Restrict )
-                    .IsRequired();
-
-                b.HasOne( "Domain.Organization.EmployeeProfile", null )
-                    .WithMany()
-                    .HasForeignKey( "InterviewerEmployeeId" )
-                    .OnDelete( DeleteBehavior.Restrict )
-                    .IsRequired();
-            } );
-
-            modelBuilder.Entity( "Domain.Recruitment.InterviewFeedback", b =>
-            {
-                b.HasOne( "Domain.Recruitment.Interview", null )
-                    .WithOne( "Feedback" )
-                    .HasForeignKey( "Domain.Recruitment.InterviewFeedback", "InterviewId" )
-                    .OnDelete( DeleteBehavior.Restrict )
-                    .IsRequired();
-            } );
-
             modelBuilder.Entity( "Domain.Recruitment.JobApplication", b =>
             {
                 b.HasOne( "Domain.Recruitment.Candidate", null )
@@ -1165,11 +1080,6 @@ namespace Infrastructure.Foundation.Migrations
             modelBuilder.Entity( "Domain.Identity.User", b =>
             {
                 b.Navigation( "Roles" );
-            } );
-
-            modelBuilder.Entity( "Domain.Recruitment.Interview", b =>
-            {
-                b.Navigation( "Feedback" );
             } );
 
             modelBuilder.Entity( "Domain.Recruitment.JobApplication", b =>

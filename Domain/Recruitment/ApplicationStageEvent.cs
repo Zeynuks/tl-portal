@@ -10,6 +10,7 @@ namespace Domain.Recruitment
         public int SequenceNumber { get; private set; }
         public Guid ChangedByAccountId { get; private set; }
         public DateTime ChangedAt { get; private set; }
+        public string? Feedback { get; private set; }
 
         internal static ApplicationStageEvent Create(
             Guid applicationId,
@@ -17,7 +18,8 @@ namespace Domain.Recruitment
             Guid toStageId,
             int sequenceNumber,
             Guid changedByAccountId,
-            DateTime changedAt
+            DateTime changedAt,
+            string? feedback
         )
         {
             return new ApplicationStageEvent(
@@ -27,7 +29,8 @@ namespace Domain.Recruitment
                 toStageId,
                 sequenceNumber,
                 changedByAccountId,
-                changedAt
+                changedAt,
+                feedback
             );
         }
 
@@ -38,7 +41,8 @@ namespace Domain.Recruitment
             Guid toStageId,
             int sequenceNumber,
             Guid changedByAccountId,
-            DateTime changedAt
+            DateTime changedAt,
+            string? feedback
         )
         {
             Id = id;
@@ -48,6 +52,7 @@ namespace Domain.Recruitment
             SequenceNumber = sequenceNumber;
             ChangedByAccountId = changedByAccountId;
             ChangedAt = changedAt;
+            Feedback = feedback;
         }
     }
 }
