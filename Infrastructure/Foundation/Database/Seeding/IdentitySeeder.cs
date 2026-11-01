@@ -12,7 +12,8 @@ namespace Infrastructure.Foundation.Database.Seeding
                 [ RoleName.Admin, RoleName.Recruiter ]
             ),
             ( Permission.ManageDepartments, "Управление подразделениями", [ RoleName.Admin ] ),
-            ( Permission.ManageEmployees, "Управление сотрудниками", [ RoleName.Admin ] )
+            ( Permission.ManageEmployees, "Управление сотрудниками", [ RoleName.Admin ] ),
+            ( Permission.ManageVacancies, "Управление вакансиями", [ RoleName.Admin, RoleName.Recruiter ] )
         ];
 
         internal static void Seed( TlPortalDbContext context )

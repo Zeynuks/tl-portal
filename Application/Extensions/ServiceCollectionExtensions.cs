@@ -22,6 +22,11 @@ using Application.UseCases.Employees.Commands.UnblockEmployee;
 using Application.UseCases.Employees.Commands.ArchiveEmployee;
 using Application.UseCases.Employees.Queries.GetEmployee;
 using Application.UseCases.Employees.Queries.ListEmployees;
+using Application.UseCases.Vacancies;
+using Application.UseCases.Vacancies.Commands.CreateVacancy;
+using Application.UseCases.Vacancies.Commands.UpdateVacancy;
+using Application.UseCases.Vacancies.Queries.GetVacancy;
+using Application.UseCases.Vacancies.Queries.ListVacancies;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Application.Extensions
@@ -70,6 +75,23 @@ namespace Application.Extensions
             services.AddScoped<IQueryHandlerWithResult<GetEmployeeQuery, EmployeeResult>, GetEmployeeQueryHandler>();
             services.AddScoped<IQueryHandlerWithResult<ListEmployeesQuery, IReadOnlyList<EmployeeResult>>,
                 ListEmployeesQueryHandler>();
+
+            services.AddScoped<
+                ICommandHandlerWithResult<CreateVacancyCommand, VacancyResult>,
+                CreateVacancyCommandHandler
+            >();
+            services.AddScoped<
+                ICommandHandlerWithResult<UpdateVacancyCommand, VacancyResult>,
+                UpdateVacancyCommandHandler
+            >();
+            services.AddScoped<
+                IQueryHandlerWithResult<GetVacancyQuery, VacancyResult>,
+                GetVacancyQueryHandler
+            >();
+            services.AddScoped<
+                IQueryHandlerWithResult<ListVacanciesQuery, IReadOnlyList<VacancyResult>>,
+                ListVacanciesQueryHandler
+            >();
 
             return services;
         }

@@ -26,6 +26,7 @@ builder.Services.AddSingleton<AuthMapper>();
 builder.Services.AddSingleton<CandidateInvitationMapper>();
 builder.Services.AddSingleton<DepartmentMapper>();
 builder.Services.AddSingleton<EmployeeMapper>();
+builder.Services.AddSingleton<VacancyMapper>();
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
 builder.Services.AddEndpointsApiExplorer();
@@ -81,7 +82,8 @@ builder.Services.AddAuthorization( options =>
 {
     foreach ( string code in new[]
              {
-                 Permission.ManageCandidateInvitations, Permission.ManageDepartments, Permission.ManageEmployees
+                 Permission.ManageCandidateInvitations, Permission.ManageDepartments, Permission.ManageEmployees,
+                 Permission.ManageVacancies
              } )
     {
         options.AddPolicy( code, policy =>

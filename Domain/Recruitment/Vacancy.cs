@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Domain.Common;
 
 namespace Domain.Recruitment
@@ -55,14 +56,41 @@ namespace Domain.Recruitment
             WorkMode workMode
         )
         {
-            ArgumentException.ThrowIfNullOrWhiteSpace( title );
             Id = id;
+            UpdateDetails(
+                departmentId,
+                hiringManagerEmployeeId,
+                title,
+                description,
+                requirements,
+                new SalaryRange( salaryMin, salaryMax ),
+                workMode
+            );
+        }
+
+        [MemberNotNull( nameof( Title ), nameof( Description ), nameof( Requirements ), nameof( Salary ) )]
+        public void UpdateDetails(
+            Guid departmentId,
+            Guid hiringManagerEmployeeId,
+            string title,
+            string description,
+            string requirements,
+            SalaryRange salary,
+            WorkMode workMode
+        )
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace( title );
+            if ( !Enum.IsDefined( workMode ) )
+            {
+                throw new ArgumentOutOfRangeException( nameof( workMode ) );
+            }
+
             DepartmentId = departmentId;
             HiringManagerEmployeeId = hiringManagerEmployeeId;
-            Title = title;
-            Description = description;
-            Requirements = requirements;
-            Salary = new SalaryRange( salaryMin, salaryMax );
+            Title = title.Trim();
+            Description = description.Trim();
+            Requirements = requirements.Trim();
+            Salary = salary;
             WorkMode = workMode;
         }
 

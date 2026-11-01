@@ -6,6 +6,7 @@ using Application.UseCases.Candidates;
 using Application.UseCases.Departments;
 using Application.UseCases.Employees;
 using Application.UseCases.Identity;
+using Application.UseCases.Vacancies;
 using Domain.Identity;
 using Infrastructure.Foundation;
 using Infrastructure.Foundation.Database;
@@ -58,6 +59,8 @@ namespace Infrastructure.Extensions
             services.AddScoped<IDepartmentReadRepository, DepartmentReadRepository>();
             services.AddScoped<IEmployeeRepository, EmployeeRepository>();
             services.AddScoped<IEmployeeReadRepository, EmployeeReadRepository>();
+            services.AddScoped<IVacancyRepository, VacancyRepository>();
+            services.AddScoped<IVacancyReadRepository, VacancyReadRepository>();
             services.AddScoped<IIdentitySecrets, IdentitySecrets>();
             services.AddScoped<IInvitationSender, MailpitInvitationSender>();
             services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();

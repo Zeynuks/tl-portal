@@ -1,0 +1,14 @@
+using Application.UseCases.Vacancies;
+using Contracts.VacancyDtos;
+using Riok.Mapperly.Abstractions;
+
+namespace PortalApi.Mappings
+{
+    [Mapper]
+    public sealed partial class VacancyMapper
+    {
+        public partial VacancyDetails ToDetails( VacancyRequest request );
+
+        public partial VacancyDto ToDto( VacancyResult vacancy );
+    }
+}
