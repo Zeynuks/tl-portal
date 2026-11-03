@@ -17,7 +17,7 @@ namespace PortalApi.Controllers
 {
     [ApiController]
     [Route( "api/vacancies" )]
-    [Authorize( Policy = Permission.ManageVacancies )]
+    [Authorize( Policy = nameof( PermissionName.VacancyManage ) )]
     public sealed class VacanciesController( VacancyMapper mapper ) : ControllerBase
     {
         [HttpGet]

@@ -19,7 +19,7 @@ namespace PortalApi.Controllers
 {
     [ApiController]
     [Route( "api/employees" )]
-    [Authorize( Policy = Permission.ManageEmployees )]
+    [Authorize( Policy = nameof( PermissionName.EmployeeManage ) )]
     public sealed class EmployeesController( EmployeeMapper mapper ) : ControllerBase
     {
         [HttpGet]

@@ -1,0 +1,10 @@
+namespace Domain.Identity
+{
+    public enum PermissionName
+    {
+        CandidateInvitationManage,
+        DepartmentManage,
+        EmployeeManage,
+        VacancyManage
+    }
+}

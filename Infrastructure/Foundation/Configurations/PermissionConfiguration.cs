@@ -15,6 +15,9 @@ namespace Infrastructure.Foundation.Configurations
             builder.Property( x => x.Id )
                 .ValueGeneratedNever();
 
+            builder.Property( x => x.Code )
+                .HasConversion<string>();
+
             builder.HasIndex( x => x.Code )
                 .IsUnique();
         }

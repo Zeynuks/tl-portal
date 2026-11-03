@@ -51,7 +51,7 @@ namespace Domain.Recruitment
                 return Result.Failure<JobApplication>( "Для отклика нужна открытая вакансия с доступным этапом." );
             }
 
-            if ( !vacancy.Recruiters.Any( recruiter => recruiter.EmployeeId == recruiterEmployeeId ) )
+            if ( vacancy.Recruiters.All( recruiter => recruiter.EmployeeId != recruiterEmployeeId ) )
             {
                 return Result.Failure<JobApplication>( "Рекрутер должен быть назначен на вакансию." );
             }

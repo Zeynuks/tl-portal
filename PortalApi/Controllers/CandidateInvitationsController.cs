@@ -17,7 +17,7 @@ namespace PortalApi.Controllers
 {
     [ApiController]
     [Route( "api/invitations" )]
-    [Authorize( Policy = Permission.ManageCandidateInvitations )]
+    [Authorize( Policy = nameof( PermissionName.CandidateInvitationManage ) )]
     public sealed class CandidateInvitationsController : ControllerBase
     {
         [HttpPost( "~/api/candidates/invitations" )]

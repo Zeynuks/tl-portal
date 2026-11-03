@@ -1,4 +1,5 @@
 using Application.UseCases.Identity;
+using Domain.Identity;
 using Infrastructure.Foundation.Database;
 using Microsoft.EntityFrameworkCore;
 
@@ -6,7 +7,7 @@ namespace Infrastructure.Repositories
 {
     internal sealed class PermissionRepository( TlPortalDbContext db ) : IPermissionRepository
     {
-        public Task<bool> HasPermissionAsync( Guid accountId, string permission )
+        public Task<bool> HasPermissionAsync( Guid accountId, PermissionName permission )
         {
             return (
                 from assignment in db.AccountRoles

@@ -5,15 +5,15 @@ namespace Infrastructure.Foundation.Database.Seeding
 {
     internal static class IdentitySeeder
     {
-        private static readonly (string Code, string Description, RoleName[] Roles)[] _defaultPermissions =
+        private static readonly (PermissionName Code, string Description, RoleName[] Roles)[] _defaultPermissions =
         [
-            ( Permission.ManageCandidateInvitations,
+            ( PermissionName.CandidateInvitationManage,
                 "Управление приглашениями кандидатов",
                 [ RoleName.Admin, RoleName.Recruiter ]
             ),
-            ( Permission.ManageDepartments, "Управление подразделениями", [ RoleName.Admin ] ),
-            ( Permission.ManageEmployees, "Управление сотрудниками", [ RoleName.Admin ] ),
-            ( Permission.ManageVacancies, "Управление вакансиями", [ RoleName.Admin, RoleName.Recruiter ] )
+            ( PermissionName.DepartmentManage, "Управление подразделениями", [ RoleName.Admin ] ),
+            ( PermissionName.EmployeeManage, "Управление сотрудниками", [ RoleName.Admin ] ),
+            ( PermissionName.VacancyManage, "Управление вакансиями", [ RoleName.Admin, RoleName.Recruiter ] )
         ];
 
         internal static void Seed( TlPortalDbContext context )
@@ -24,7 +24,7 @@ namespace Infrastructure.Foundation.Database.Seeding
             }
 
             List<Role> roles = context.Roles.ToList();
-            List<string> permissionCodes = context.Permissions.Select( permission => permission.Code ).ToList();
+            List<PermissionName> permissionCodes = context.Permissions.Select( permission => permission.Code ).ToList();
 
             Apply( context, roles, permissionCodes );
             context.SaveChanges();
@@ -40,14 +40,14 @@ namespace Infrastructure.Foundation.Database.Seeding
             }
 
             List<Role> roles = await context.Roles.ToListAsync( cancellationToken );
-            List<string> permissionCodes = await context.Permissions.Select( permission => permission.Code )
+            List<PermissionName> permissionCodes = await context.Permissions.Select( permission => permission.Code )
                 .ToListAsync( cancellationToken );
 
             Apply( context, roles, permissionCodes );
             await context.SaveChangesAsync( cancellationToken );
         }
 
-        private static void Apply( TlPortalDbContext context, List<Role> roles, List<string> permissionCodes )
+        private static void Apply( TlPortalDbContext context, List<Role> roles, List<PermissionName> permissionCodes )
         {
             foreach ( RoleName code in Enum.GetValues<RoleName>() )
             {
@@ -61,7 +61,7 @@ namespace Infrastructure.Foundation.Database.Seeding
                 context.Roles.Add( role );
             }
 
-            foreach ( ( string code, string description, RoleName[] grantedRoles ) in _defaultPermissions )
+            foreach ( ( PermissionName code, string description, RoleName[] grantedRoles ) in _defaultPermissions )
             {
                 if ( permissionCodes.Contains( code ) )
                 {

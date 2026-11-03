@@ -15,7 +15,7 @@ namespace PortalApi.Controllers
 {
     [ApiController]
     [Route( "api/departments" )]
-    [Authorize( Policy = Permission.ManageDepartments )]
+    [Authorize( Policy = nameof( PermissionName.DepartmentManage ) )]
     public sealed class DepartmentsController( DepartmentMapper mapper ) : ControllerBase
     {
         [HttpGet]

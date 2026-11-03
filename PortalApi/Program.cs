@@ -80,13 +80,9 @@ builder.Services.AddOptions<JwtBearerOptions>( JwtBearerDefaults.AuthenticationS
 builder.Services.AddScoped<IAuthorizationHandler, PermissionHandler>();
 builder.Services.AddAuthorization( options =>
 {
-    foreach ( string code in new[]
-             {
-                 Permission.ManageCandidateInvitations, Permission.ManageDepartments, Permission.ManageEmployees,
-                 Permission.ManageVacancies
-             } )
+    foreach ( PermissionName code in Enum.GetValues<PermissionName>() )
     {
-        options.AddPolicy( code, policy =>
+        options.AddPolicy( code.ToString(), policy =>
         {
             policy.RequireAuthenticatedUser();
             policy.AddRequirements( new PermissionRequirement( code ) );
