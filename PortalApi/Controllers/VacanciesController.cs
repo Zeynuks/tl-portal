@@ -2,6 +2,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using Application.CQRSInterfaces;
 using Application.UseCases.Vacancies;
+using Application.UseCases.Vacancies.Commands.ChangeVacancyStatus;
 using Application.UseCases.Vacancies.Commands.CreateVacancy;
 using Application.UseCases.Vacancies.Commands.UpdateVacancy;
 using Application.UseCases.Vacancies.Queries.GetVacancy;
@@ -90,6 +91,26 @@ namespace PortalApi.Controllers
             OperationResult<VacancyResult> result = await handler.HandleAsync( command );
 
             return result.Error is { } error ? this.ToProblem( error ) : Ok( mapper.ToDto( result.Value! ) );
+        }
+
+        [HttpPut( "{id:guid}/status" )]
+        public async Task<IActionResult> ChangeStatus(
+            Guid id,
+            ChangeVacancyStatusRequest request,
+            [FromServices] ICommandHandlerWithResult<ChangeVacancyStatusCommand, bool> handler
+        )
+        {
+            if ( !Enum.TryParse( request.Status, ignoreCase: true, out VacancyStatus status ) ||
+                 !string.Equals( request.Status, status.ToString(), StringComparison.OrdinalIgnoreCase ) )
+            {
+                return this.ToProblem( OperationError.Invalid );
+            }
+
+            OperationResult<bool> result = await handler.HandleAsync(
+                new ChangeVacancyStatusCommand( id, ActorId, status )
+            );
+
+            return result.Error is { } error ? this.ToProblem( error ) : NoContent();
         }
 
         private Guid ActorId => Guid.Parse( User.FindFirstValue( JwtRegisteredClaimNames.Sub )! );

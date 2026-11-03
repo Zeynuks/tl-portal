@@ -115,7 +115,7 @@ namespace Domain.Recruitment
         public Result RenameStage( Guid stageId, string name )
         {
             PipelineStage? stage = _stages.Find( item => item.Id == stageId );
-            if ( stage is null || string.IsNullOrWhiteSpace( name ) )
+            if ( stage is null || stage.ArchivedAt is not null || string.IsNullOrWhiteSpace( name ) )
             {
                 return Result.Failure( "Укажите существующий этап и его новое название." );
             }
@@ -128,7 +128,7 @@ namespace Domain.Recruitment
         public Result MoveStage( Guid stageId, int position )
         {
             PipelineStage? stage = _stages.Find( item => item.Id == stageId );
-            if ( stage is null || position <= 0 ||
+            if ( stage is null || stage.ArchivedAt is not null || position <= 0 ||
                  _stages.Any( item => item.Id != stageId && item.Position == position ) )
             {
                 return Result.Failure( "Этап или позиция недоступны." );
@@ -145,6 +145,11 @@ namespace Domain.Recruitment
             if ( stage is null || hasActiveApplications )
             {
                 return Result.Failure( "Архивировать можно только этап без активных откликов." );
+            }
+
+            if ( Status == VacancyStatus.Open && !_stages.Any( item => item.Id != stageId && item.ArchivedAt is null ) )
+            {
+                return Result.Failure( "У открытой вакансии должен оставаться доступный этап." );
             }
 
             stage.Archive( now );
@@ -177,9 +182,11 @@ namespace Domain.Recruitment
             return Result.Success();
         }
 
-        public void Close()
+        public Result Close()
         {
             Status = VacancyStatus.Closed;
+
+            return Result.Success();
         }
 
         public Result AssignRecruiter( Guid employeeId )

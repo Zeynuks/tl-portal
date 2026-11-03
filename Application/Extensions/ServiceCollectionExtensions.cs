@@ -27,6 +27,12 @@ using Application.UseCases.Vacancies.Commands.CreateVacancy;
 using Application.UseCases.Vacancies.Commands.UpdateVacancy;
 using Application.UseCases.Vacancies.Queries.GetVacancy;
 using Application.UseCases.Vacancies.Queries.ListVacancies;
+using Application.UseCases.Vacancies.Commands.AddPipelineStage;
+using Application.UseCases.Vacancies.Commands.RenamePipelineStage;
+using Application.UseCases.Vacancies.Commands.MovePipelineStage;
+using Application.UseCases.Vacancies.Commands.ArchivePipelineStage;
+using Application.UseCases.Vacancies.Commands.ChangeVacancyStatus;
+using Application.UseCases.Vacancies.Queries.ListPipelineStages;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Application.Extensions
@@ -91,6 +97,31 @@ namespace Application.Extensions
             services.AddScoped<
                 IQueryHandlerWithResult<ListVacanciesQuery, IReadOnlyList<VacancyResult>>,
                 ListVacanciesQueryHandler
+            >();
+
+            services.AddScoped<
+                ICommandHandlerWithResult<AddPipelineStageCommand, PipelineStageResult>,
+                AddPipelineStageCommandHandler
+            >();
+            services.AddScoped<
+                ICommandHandlerWithResult<RenamePipelineStageCommand, bool>,
+                RenamePipelineStageCommandHandler
+            >();
+            services.AddScoped<
+                ICommandHandlerWithResult<MovePipelineStageCommand, bool>,
+                MovePipelineStageCommandHandler
+            >();
+            services.AddScoped<
+                ICommandHandlerWithResult<ArchivePipelineStageCommand, bool>,
+                ArchivePipelineStageCommandHandler
+            >();
+            services.AddScoped<
+                ICommandHandlerWithResult<ChangeVacancyStatusCommand, bool>,
+                ChangeVacancyStatusCommandHandler
+            >();
+            services.AddScoped<
+                IQueryHandlerWithResult<ListPipelineStagesQuery, IReadOnlyList<PipelineStageResult>>,
+                ListPipelineStagesQueryHandler
             >();
 
             return services;

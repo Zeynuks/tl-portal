@@ -10,5 +10,7 @@ namespace PortalApi.Mappings
         public partial VacancyDetails ToDetails( VacancyRequest request );
 
         public partial VacancyDto ToDto( VacancyResult vacancy );
+
+        public partial PipelineStageDto ToDto( PipelineStageResult stage );
     }
 }

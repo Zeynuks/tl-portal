@@ -12,7 +12,21 @@ namespace Infrastructure.Repositories
         {
             return VacancyAccess.ForActor( db, actorId, isAdmin )
                 .Include( vacancy => vacancy.Recruiters )
+                .Include( vacancy => vacancy.Stages )
+                .AsSplitQuery()
                 .SingleOrDefaultAsync( vacancy => vacancy.Id == id );
+        }
+
+        public Task<bool> HasActiveApplicationsAtStageAsync( Guid vacancyId, Guid stageId )
+        {
+            return db.JobApplications.AnyAsync( application =>
+                application.VacancyId == vacancyId &&
+                application.Decision == null &&
+                application.StageHistory
+                    .OrderByDescending( transition => transition.SequenceNumber )
+                    .Select( transition => ( Guid? )transition.ToStageId )
+                    .FirstOrDefault() == stageId
+            );
         }
 
         public Task<Guid?> GetRecruiterEmployeeIdAsync( Guid accountId )

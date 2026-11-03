@@ -29,14 +29,14 @@ namespace Domain.Recruitment
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero( position );
             Id = id;
             VacancyId = vacancyId;
-            Name = name;
+            Name = name.Trim();
             Position = position;
         }
 
         internal void Rename( string name )
         {
             ArgumentException.ThrowIfNullOrWhiteSpace( name );
-            Name = name;
+            Name = name.Trim();
         }
 
         internal void MoveTo( int position )

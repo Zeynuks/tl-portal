@@ -46,6 +46,19 @@ namespace Infrastructure.Repositories
             return page.Select( VacancyResult.From ).ToArray();
         }
 
+        public async Task<IReadOnlyList<PipelineStageResult>?> ListStagesAsync( Guid vacancyId, Guid actorId,
+            bool isAdmin )
+        {
+            return await VacancyAccess.ForActor( db, actorId, isAdmin ).AsNoTracking()
+                .Where( vacancy => vacancy.Id == vacancyId )
+                .Select( vacancy => vacancy.Stages
+                    .OrderBy( stage => stage.Position )
+                    .Select( stage =>
+                        new PipelineStageResult( stage.Id, stage.Name, stage.Position, stage.ArchivedAt ) )
+                    .ToArray() )
+                .SingleOrDefaultAsync();
+        }
+
         public async Task<VacancyResult?> GetByIdAsync( Guid id, Guid actorId, bool isAdmin )
         {
             Vacancy? vacancy = await VacancyAccess.ForActor( db, actorId, isAdmin ).AsNoTracking()
