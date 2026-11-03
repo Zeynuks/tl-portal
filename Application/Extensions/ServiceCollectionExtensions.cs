@@ -33,6 +33,10 @@ using Application.UseCases.Vacancies.Commands.MovePipelineStage;
 using Application.UseCases.Vacancies.Commands.ArchivePipelineStage;
 using Application.UseCases.Vacancies.Commands.ChangeVacancyStatus;
 using Application.UseCases.Vacancies.Queries.ListPipelineStages;
+using Application.UseCases.Vacancies.Commands.AssignVacancyRecruiter;
+using Application.UseCases.Vacancies.Commands.RemoveVacancyRecruiter;
+using Application.UseCases.Vacancies.Commands.ArchiveVacancy;
+using Application.UseCases.Vacancies.Queries.ListAvailableVacancyRecruiters;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Application.Extensions
@@ -122,6 +126,19 @@ namespace Application.Extensions
             services.AddScoped<
                 IQueryHandlerWithResult<ListPipelineStagesQuery, IReadOnlyList<PipelineStageResult>>,
                 ListPipelineStagesQueryHandler
+            >();
+
+            services
+                .AddScoped<ICommandHandlerWithResult<AssignVacancyRecruiterCommand, bool>,
+                    AssignVacancyRecruiterCommandHandler>();
+            services
+                .AddScoped<ICommandHandlerWithResult<RemoveVacancyRecruiterCommand, bool>,
+                    RemoveVacancyRecruiterCommandHandler>();
+            services.AddScoped<ICommandHandlerWithResult<ArchiveVacancyCommand, bool>, ArchiveVacancyCommandHandler>();
+
+            services.AddScoped<
+                IQueryHandlerWithResult<ListAvailableVacancyRecruitersQuery, IReadOnlyList<VacancyRecruiterResult>>,
+                ListAvailableVacancyRecruitersQueryHandler
             >();
 
             return services;

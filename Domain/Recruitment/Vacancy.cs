@@ -206,9 +206,29 @@ namespace Domain.Recruitment
             return Result.Success();
         }
 
-        public void RemoveRecruiter( Guid employeeId )
+        public Result RemoveRecruiter( Guid employeeId, bool hasActiveApplications )
         {
+            if ( hasActiveApplications )
+            {
+                return Result.Failure( "У рекрутера есть активные отклики по вакансии." );
+            }
+
             _recruiters.RemoveAll( item => item.EmployeeId == employeeId );
+
+            return Result.Success();
+        }
+
+        public Result Archive( bool hasActiveApplications, DateTime now )
+        {
+            if ( hasActiveApplications )
+            {
+                return Result.Failure( "Архивировать можно только вакансию без активных откликов." );
+            }
+
+            Status = VacancyStatus.Closed;
+            DeletedAt ??= now;
+
+            return Result.Success();
         }
     }
 }

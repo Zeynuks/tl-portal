@@ -1,5 +1,4 @@
 using Application.UseCases.Vacancies;
-using Domain.Identity;
 using Domain.Recruitment;
 using Infrastructure.Foundation.Database;
 using Microsoft.EntityFrameworkCore;
@@ -17,11 +16,20 @@ namespace Infrastructure.Repositories
                 .SingleOrDefaultAsync( vacancy => vacancy.Id == id );
         }
 
+        public Task<bool> HasActiveApplicationsAsync( Guid vacancyId )
+        {
+            return ActiveApplications( vacancyId ).AnyAsync();
+        }
+
+        public Task<bool> HasActiveApplicationsForRecruiterAsync( Guid vacancyId, Guid employeeId )
+        {
+            return ActiveApplications( vacancyId )
+                .AnyAsync( application => application.RecruiterEmployeeId == employeeId );
+        }
+
         public Task<bool> HasActiveApplicationsAtStageAsync( Guid vacancyId, Guid stageId )
         {
-            return db.JobApplications.AnyAsync( application =>
-                application.VacancyId == vacancyId &&
-                application.Decision == null &&
+            return ActiveApplications( vacancyId ).AnyAsync( application =>
                 application.StageHistory
                     .OrderByDescending( transition => transition.SequenceNumber )
                     .Select( transition => ( Guid? )transition.ToStageId )
@@ -31,20 +39,26 @@ namespace Infrastructure.Repositories
 
         public Task<Guid?> GetRecruiterEmployeeIdAsync( Guid accountId )
         {
-            return (
-                from employee in db.EmployeeProfiles
-                join account in db.Accounts on employee.AccountId equals account.Id
-                join assignment in db.AccountRoles on account.Id equals assignment.AccountId
-                join role in db.Roles on assignment.RoleId equals role.Id
-                where employee.AccountId == accountId && account.Status == UserStatus.Active &&
-                      role.Code == RoleName.Recruiter
-                select ( Guid? )employee.Id
-            ).SingleOrDefaultAsync();
+            return VacancyAccess.ActiveRecruiters( db )
+                .Where( employee => employee.AccountId == accountId )
+                .Select( employee => ( Guid? )employee.Id )
+                .SingleOrDefaultAsync();
+        }
+
+        public Task<bool> IsActiveRecruiterAsync( Guid employeeId )
+        {
+            return VacancyAccess.ActiveRecruiters( db ).AnyAsync( employee => employee.Id == employeeId );
         }
 
         public void Add( Vacancy vacancy )
         {
             db.Vacancies.Add( vacancy );
+        }
+
+        private IQueryable<JobApplication> ActiveApplications( Guid vacancyId )
+        {
+            return db.JobApplications.Where( application =>
+                application.VacancyId == vacancyId && application.Decision == null );
         }
     }
 }

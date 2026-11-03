@@ -13,6 +13,8 @@ namespace Contracts.VacancyDtos
         [Required] string WorkMode
     );
 
+    public sealed record VacancyRecruiterDto( Guid EmployeeId, string FirstName, string LastName );
+
     public sealed record VacancyDto(
         Guid Id,
         Guid DepartmentId,

@@ -2,11 +2,15 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using Application.CQRSInterfaces;
 using Application.UseCases.Vacancies;
+using Application.UseCases.Vacancies.Commands.AssignVacancyRecruiter;
+using Application.UseCases.Vacancies.Commands.RemoveVacancyRecruiter;
+using Application.UseCases.Vacancies.Commands.ArchiveVacancy;
 using Application.UseCases.Vacancies.Commands.ChangeVacancyStatus;
 using Application.UseCases.Vacancies.Commands.CreateVacancy;
 using Application.UseCases.Vacancies.Commands.UpdateVacancy;
 using Application.UseCases.Vacancies.Queries.GetVacancy;
 using Application.UseCases.Vacancies.Queries.ListVacancies;
+using Application.UseCases.Vacancies.Queries.ListAvailableVacancyRecruiters;
 using Contracts.VacancyDtos;
 using Domain.Identity;
 using Domain.Recruitment;
@@ -109,6 +113,61 @@ namespace PortalApi.Controllers
             OperationResult<bool> result = await handler.HandleAsync(
                 new ChangeVacancyStatusCommand( id, ActorId, status )
             );
+
+            return result.Error is { } error ? this.ToProblem( error ) : NoContent();
+        }
+
+        [HttpGet( "{id:guid}/recruiters/available" )]
+        public async Task<ActionResult<IReadOnlyList<VacancyRecruiterDto>>> ListAvailableRecruiters(
+            Guid id,
+            [FromServices]
+            IQueryHandlerWithResult<ListAvailableVacancyRecruitersQuery, IReadOnlyList<VacancyRecruiterResult>> handler,
+            [FromQuery] int offset = 0,
+            [FromQuery] int limit = 50
+        )
+        {
+            ListAvailableVacancyRecruitersQuery query = new( id, ActorId, offset, limit );
+            OperationResult<IReadOnlyList<VacancyRecruiterResult>> result = await handler.HandleAsync( query );
+
+            return result.Error is { } error
+                ? this.ToProblem( error )
+                : Ok( result.Value!.Select( mapper.ToDto ).ToArray() );
+        }
+
+        [HttpPut( "{id:guid}/recruiters/{employeeId:guid}" )]
+        public async Task<IActionResult> AssignRecruiter(
+            Guid id,
+            Guid employeeId,
+            [FromServices] ICommandHandlerWithResult<AssignVacancyRecruiterCommand, bool> handler
+        )
+        {
+            AssignVacancyRecruiterCommand command = new( id, ActorId, employeeId );
+            OperationResult<bool> result = await handler.HandleAsync( command );
+
+            return result.Error is { } error ? this.ToProblem( error ) : NoContent();
+        }
+
+        [HttpDelete( "{id:guid}/recruiters/{employeeId:guid}" )]
+        public async Task<IActionResult> RemoveRecruiter(
+            Guid id,
+            Guid employeeId,
+            [FromServices] ICommandHandlerWithResult<RemoveVacancyRecruiterCommand, bool> handler
+        )
+        {
+            RemoveVacancyRecruiterCommand command = new( id, ActorId, employeeId );
+            OperationResult<bool> result = await handler.HandleAsync( command );
+
+            return result.Error is { } error ? this.ToProblem( error ) : NoContent();
+        }
+
+        [HttpDelete( "{id:guid}" )]
+        public async Task<IActionResult> Archive(
+            Guid id,
+            [FromServices] ICommandHandlerWithResult<ArchiveVacancyCommand, bool> handler
+        )
+        {
+            ArchiveVacancyCommand command = new( id, ActorId );
+            OperationResult<bool> result = await handler.HandleAsync( command );
 
             return result.Error is { } error ? this.ToProblem( error ) : NoContent();
         }

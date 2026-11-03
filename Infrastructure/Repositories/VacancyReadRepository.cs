@@ -59,6 +59,37 @@ namespace Infrastructure.Repositories
                 .SingleOrDefaultAsync();
         }
 
+        public async Task<IReadOnlyList<VacancyRecruiterResult>?> ListAvailableRecruitersAsync(
+            Guid vacancyId,
+            Guid actorId,
+            bool isAdmin,
+            int offset,
+            int limit
+        )
+        {
+            IQueryable<Vacancy> vacancy = VacancyAccess.ForActor( db, actorId, isAdmin )
+                .Where( item => item.Id == vacancyId );
+            if ( !await vacancy.AnyAsync() )
+            {
+                return null;
+            }
+
+            return await VacancyAccess.ActiveRecruiters( db )
+                .Where( employee => vacancy.Any( item =>
+                    !item.Recruiters.Any( recruiter => recruiter.EmployeeId == employee.Id ) ) )
+                .OrderBy( employee => EF.Property<string>( employee, "LastName" ) )
+                .ThenBy( employee => EF.Property<string>( employee, "FirstName" ) )
+                .ThenBy( employee => employee.Id )
+                .Skip( offset )
+                .Take( limit )
+                .Select( employee => new VacancyRecruiterResult(
+                    employee.Id,
+                    EF.Property<string>( employee, "FirstName" ),
+                    EF.Property<string>( employee, "LastName" )
+                ) )
+                .ToListAsync();
+        }
+
         public async Task<VacancyResult?> GetByIdAsync( Guid id, Guid actorId, bool isAdmin )
         {
             Vacancy? vacancy = await VacancyAccess.ForActor( db, actorId, isAdmin ).AsNoTracking()
