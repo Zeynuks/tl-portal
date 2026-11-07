@@ -53,7 +53,7 @@ namespace PortalApi.Controllers
         }
 
         [HttpPost( "logout" )]
-        public async Task<IActionResult> Logout( [FromServices] ICommandHandlerWithResult<LogoutCommand, bool> handler )
+        public async Task<IActionResult> Logout( [FromServices] ICommandHandler<LogoutCommand> handler )
         {
             if ( !AllowsCookieRequest() )
             {

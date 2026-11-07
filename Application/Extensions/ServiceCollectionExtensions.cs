@@ -56,13 +56,13 @@ namespace Application.Extensions
                 CreateCandidateInviteCommandHandler>();
             services.AddScoped<ICommandHandlerWithResult<ResendCandidateInviteCommand, InvitationResult>,
                 ResendCandidateInviteCommandHandler>();
-            services.AddScoped<ICommandHandlerWithResult<RevokeCandidateInviteCommand, bool>,
+            services.AddScoped<ICommandHandler<RevokeCandidateInviteCommand>,
                 RevokeCandidateInviteCommandHandler>();
-            services.AddScoped<ICommandHandlerWithResult<ActivateCandidateCommand, bool>,
+            services.AddScoped<ICommandHandler<ActivateCandidateCommand>,
                 ActivateCandidateCommandHandler>();
             services.AddScoped<ICommandHandlerWithResult<LoginCommand, SessionResult>, LoginCommandHandler>();
             services.AddScoped<ICommandHandlerWithResult<RefreshCommand, SessionResult>, RefreshCommandHandler>();
-            services.AddScoped<ICommandHandlerWithResult<LogoutCommand, bool>, LogoutCommandHandler>();
+            services.AddScoped<ICommandHandler<LogoutCommand>, LogoutCommandHandler>();
             services.AddScoped<IQueryHandlerWithResult<ListDepartmentsQuery, IReadOnlyList<DepartmentResult>>,
                 ListDepartmentsQueryHandler>();
             services
@@ -74,18 +74,18 @@ namespace Application.Extensions
                 .AddScoped<ICommandHandlerWithResult<UpdateDepartmentCommand, DepartmentResult>,
                     UpdateDepartmentCommandHandler>();
             services
-                .AddScoped<ICommandHandlerWithResult<ArchiveDepartmentCommand, bool>,
+                .AddScoped<ICommandHandler<ArchiveDepartmentCommand>,
                     ArchiveDepartmentCommandHandler>();
             services.AddScoped<EmployeeAccountOperations>();
             services.AddScoped<ICommandHandlerWithResult<CreateEmployeeCommand, EmployeeResult>,
                 CreateEmployeeCommandHandler>();
             services.AddScoped<ICommandHandlerWithResult<UpdateEmployeeCommand, EmployeeResult>,
                 UpdateEmployeeCommandHandler>();
-            services.AddScoped<ICommandHandlerWithResult<BlockEmployeeCommand, bool>, BlockEmployeeCommandHandler>();
+            services.AddScoped<ICommandHandler<BlockEmployeeCommand>, BlockEmployeeCommandHandler>();
             services
-                .AddScoped<ICommandHandlerWithResult<UnblockEmployeeCommand, bool>, UnblockEmployeeCommandHandler>();
+                .AddScoped<ICommandHandler<UnblockEmployeeCommand>, UnblockEmployeeCommandHandler>();
             services
-                .AddScoped<ICommandHandlerWithResult<ArchiveEmployeeCommand, bool>, ArchiveEmployeeCommandHandler>();
+                .AddScoped<ICommandHandler<ArchiveEmployeeCommand>, ArchiveEmployeeCommandHandler>();
             services.AddScoped<IQueryHandlerWithResult<GetEmployeeQuery, EmployeeResult>, GetEmployeeQueryHandler>();
             services.AddScoped<IQueryHandlerWithResult<ListEmployeesQuery, IReadOnlyList<EmployeeResult>>,
                 ListEmployeesQueryHandler>();
@@ -112,19 +112,19 @@ namespace Application.Extensions
                 AddPipelineStageCommandHandler
             >();
             services.AddScoped<
-                ICommandHandlerWithResult<RenamePipelineStageCommand, bool>,
+                ICommandHandler<RenamePipelineStageCommand>,
                 RenamePipelineStageCommandHandler
             >();
             services.AddScoped<
-                ICommandHandlerWithResult<MovePipelineStageCommand, bool>,
+                ICommandHandler<MovePipelineStageCommand>,
                 MovePipelineStageCommandHandler
             >();
             services.AddScoped<
-                ICommandHandlerWithResult<ArchivePipelineStageCommand, bool>,
+                ICommandHandler<ArchivePipelineStageCommand>,
                 ArchivePipelineStageCommandHandler
             >();
             services.AddScoped<
-                ICommandHandlerWithResult<ChangeVacancyStatusCommand, bool>,
+                ICommandHandler<ChangeVacancyStatusCommand>,
                 ChangeVacancyStatusCommandHandler
             >();
             services.AddScoped<
@@ -133,12 +133,12 @@ namespace Application.Extensions
             >();
 
             services
-                .AddScoped<ICommandHandlerWithResult<AssignVacancyRecruiterCommand, bool>,
+                .AddScoped<ICommandHandler<AssignVacancyRecruiterCommand>,
                     AssignVacancyRecruiterCommandHandler>();
             services
-                .AddScoped<ICommandHandlerWithResult<RemoveVacancyRecruiterCommand, bool>,
+                .AddScoped<ICommandHandler<RemoveVacancyRecruiterCommand>,
                     RemoveVacancyRecruiterCommandHandler>();
-            services.AddScoped<ICommandHandlerWithResult<ArchiveVacancyCommand, bool>, ArchiveVacancyCommandHandler>();
+            services.AddScoped<ICommandHandler<ArchiveVacancyCommand>, ArchiveVacancyCommandHandler>();
 
             services.AddScoped<
                 IQueryHandlerWithResult<ListAvailableVacancyRecruitersQuery, IReadOnlyList<VacancyRecruiterResult>>,

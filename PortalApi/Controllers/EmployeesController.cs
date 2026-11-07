@@ -85,10 +85,10 @@ namespace PortalApi.Controllers
         [HttpPost( "{id:guid}/block" )]
         public async Task<IActionResult> Block(
             Guid id,
-            [FromServices] ICommandHandlerWithResult<BlockEmployeeCommand, bool> handler
+            [FromServices] ICommandHandler<BlockEmployeeCommand> handler
         )
         {
-            OperationResult<bool> result = await handler.HandleAsync( new BlockEmployeeCommand( id, ActorId ) );
+            OperationResult result = await handler.HandleAsync( new BlockEmployeeCommand( id, ActorId ) );
 
             return result.Error is { } error ? this.ToProblem( error ) : NoContent();
         }
@@ -96,10 +96,10 @@ namespace PortalApi.Controllers
         [HttpPost( "{id:guid}/unblock" )]
         public async Task<IActionResult> Unblock(
             Guid id,
-            [FromServices] ICommandHandlerWithResult<UnblockEmployeeCommand, bool> handler
+            [FromServices] ICommandHandler<UnblockEmployeeCommand> handler
         )
         {
-            OperationResult<bool> result = await handler.HandleAsync( new UnblockEmployeeCommand( id ) );
+            OperationResult result = await handler.HandleAsync( new UnblockEmployeeCommand( id ) );
 
             return result.Error is { } error ? this.ToProblem( error ) : NoContent();
         }
@@ -107,10 +107,10 @@ namespace PortalApi.Controllers
         [HttpDelete( "{id:guid}" )]
         public async Task<IActionResult> Archive(
             Guid id,
-            [FromServices] ICommandHandlerWithResult<ArchiveEmployeeCommand, bool> handler
+            [FromServices] ICommandHandler<ArchiveEmployeeCommand> handler
         )
         {
-            OperationResult<bool> result = await handler.HandleAsync( new ArchiveEmployeeCommand( id, ActorId ) );
+            OperationResult result = await handler.HandleAsync( new ArchiveEmployeeCommand( id, ActorId ) );
 
             return result.Error is { } error ? this.ToProblem( error ) : NoContent();
         }

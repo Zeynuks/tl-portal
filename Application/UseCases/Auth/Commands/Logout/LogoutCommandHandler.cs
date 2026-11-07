@@ -11,9 +11,9 @@ namespace Application.UseCases.Auth.Commands.Logout
         IUnitOfWork unitOfWork,
         TimeProvider clock
     )
-        : ICommandHandlerWithResult<LogoutCommand, bool>
+        : ICommandHandler<LogoutCommand>
     {
-        public Task<OperationResult<bool>> HandleAsync( LogoutCommand command )
+        public Task<OperationResult> HandleAsync( LogoutCommand command )
         {
             return unitOfWork.InTransactionAsync( async () =>
             {
@@ -24,7 +24,7 @@ namespace Application.UseCases.Auth.Commands.Logout
                     await unitOfWork.CommitAsync();
                 }
 
-                return OperationResult<bool>.Success( true );
+                return OperationResult.Success;
             } );
         }
     }

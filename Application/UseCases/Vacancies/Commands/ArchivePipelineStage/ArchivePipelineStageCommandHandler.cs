@@ -11,9 +11,9 @@ namespace Application.UseCases.Vacancies.Commands.ArchivePipelineStage
         IUnitOfWork unitOfWork,
         TimeProvider clock
     )
-        : ICommandHandlerWithResult<ArchivePipelineStageCommand, bool>
+        : ICommandHandler<ArchivePipelineStageCommand>
     {
-        public Task<OperationResult<bool>> HandleAsync( ArchivePipelineStageCommand command )
+        public Task<OperationResult> HandleAsync( ArchivePipelineStageCommand command )
         {
             return unitOfWork.InTransactionAsync( async () =>
             {
@@ -21,12 +21,12 @@ namespace Application.UseCases.Vacancies.Commands.ArchivePipelineStage
                 Vacancy? vacancy = await vacancies.GetByIdAsync( command.VacancyId, command.ActorId, isAdmin );
                 if ( vacancy is null )
                 {
-                    return OperationResult<bool>.Failure( OperationError.NotFound );
+                    return OperationResult.Failure( OperationError.NotFound );
                 }
 
                 if ( !vacancy.Stages.Any( stage => stage.Id == command.StageId ) )
                 {
-                    return OperationResult<bool>.Failure( OperationError.NotFound );
+                    return OperationResult.Failure( OperationError.NotFound );
                 }
 
                 bool hasActiveApplications = await vacancies.HasActiveApplicationsAtStageAsync(
@@ -36,12 +36,12 @@ namespace Application.UseCases.Vacancies.Commands.ArchivePipelineStage
                 if ( vacancy.ArchiveStage( command.StageId, hasActiveApplications, clock.GetUtcNow().UtcDateTime )
                     .IsFailure )
                 {
-                    return OperationResult<bool>.Failure( OperationError.Conflict );
+                    return OperationResult.Failure( OperationError.Conflict );
                 }
 
                 await unitOfWork.CommitAsync();
 
-                return OperationResult<bool>.Success( true );
+                return OperationResult.Success;
             } );
         }
     }

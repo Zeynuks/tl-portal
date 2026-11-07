@@ -101,7 +101,7 @@ namespace PortalApi.Controllers
         public async Task<IActionResult> ChangeStatus(
             Guid id,
             ChangeVacancyStatusRequest request,
-            [FromServices] ICommandHandlerWithResult<ChangeVacancyStatusCommand, bool> handler
+            [FromServices] ICommandHandler<ChangeVacancyStatusCommand> handler
         )
         {
             if ( !Enum.TryParse( request.Status, ignoreCase: true, out VacancyStatus status ) ||
@@ -110,7 +110,7 @@ namespace PortalApi.Controllers
                 return this.ToProblem( OperationError.Invalid );
             }
 
-            OperationResult<bool> result = await handler.HandleAsync(
+            OperationResult result = await handler.HandleAsync(
                 new ChangeVacancyStatusCommand( id, ActorId, status )
             );
 
@@ -138,11 +138,11 @@ namespace PortalApi.Controllers
         public async Task<IActionResult> AssignRecruiter(
             Guid id,
             Guid employeeId,
-            [FromServices] ICommandHandlerWithResult<AssignVacancyRecruiterCommand, bool> handler
+            [FromServices] ICommandHandler<AssignVacancyRecruiterCommand> handler
         )
         {
             AssignVacancyRecruiterCommand command = new( id, ActorId, employeeId );
-            OperationResult<bool> result = await handler.HandleAsync( command );
+            OperationResult result = await handler.HandleAsync( command );
 
             return result.Error is { } error ? this.ToProblem( error ) : NoContent();
         }
@@ -151,11 +151,11 @@ namespace PortalApi.Controllers
         public async Task<IActionResult> RemoveRecruiter(
             Guid id,
             Guid employeeId,
-            [FromServices] ICommandHandlerWithResult<RemoveVacancyRecruiterCommand, bool> handler
+            [FromServices] ICommandHandler<RemoveVacancyRecruiterCommand> handler
         )
         {
             RemoveVacancyRecruiterCommand command = new( id, ActorId, employeeId );
-            OperationResult<bool> result = await handler.HandleAsync( command );
+            OperationResult result = await handler.HandleAsync( command );
 
             return result.Error is { } error ? this.ToProblem( error ) : NoContent();
         }
@@ -163,11 +163,11 @@ namespace PortalApi.Controllers
         [HttpDelete( "{id:guid}" )]
         public async Task<IActionResult> Archive(
             Guid id,
-            [FromServices] ICommandHandlerWithResult<ArchiveVacancyCommand, bool> handler
+            [FromServices] ICommandHandler<ArchiveVacancyCommand> handler
         )
         {
             ArchiveVacancyCommand command = new( id, ActorId );
-            OperationResult<bool> result = await handler.HandleAsync( command );
+            OperationResult result = await handler.HandleAsync( command );
 
             return result.Error is { } error ? this.ToProblem( error ) : NoContent();
         }

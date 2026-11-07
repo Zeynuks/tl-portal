@@ -12,13 +12,13 @@ namespace Application.UseCases.CandidateInvitations.Commands.ActivateCandidate
         IUnitOfWork unitOfWork,
         TimeProvider clock
     )
-        : ICommandHandlerWithResult<ActivateCandidateCommand, bool>
+        : ICommandHandler<ActivateCandidateCommand>
     {
-        public Task<OperationResult<bool>> HandleAsync( ActivateCandidateCommand command )
+        public Task<OperationResult> HandleAsync( ActivateCandidateCommand command )
         {
             if ( !AccountPassword.TryCreate( command.Password, out AccountPassword? validPassword ) )
             {
-                return Task.FromResult( OperationResult<bool>.Failure( OperationError.Invalid ) );
+                return Task.FromResult( OperationResult.Failure( OperationError.Invalid ) );
             }
 
             return unitOfWork.InTransactionAsync( async () =>
@@ -28,7 +28,7 @@ namespace Application.UseCases.CandidateInvitations.Commands.ActivateCandidate
                     await invitations.GetByTokenHashAsync( secrets.HashToken( command.Token ) );
                 if ( invitation is null || !invitation.IsUsable( now ) )
                 {
-                    return OperationResult<bool>.Failure( OperationError.Invalid );
+                    return OperationResult.Failure( OperationError.Invalid );
                 }
 
                 if ( !secrets.VerifyCode( command.Token, command.Code, invitation.CodeHash ) )
@@ -36,20 +36,20 @@ namespace Application.UseCases.CandidateInvitations.Commands.ActivateCandidate
                     invitation.RecordFailedAttempt( now );
                     await unitOfWork.CommitAsync();
 
-                    return OperationResult<bool>.Failure( OperationError.Invalid );
+                    return OperationResult.Failure( OperationError.Invalid );
                 }
 
                 User? account = await users.GetByIdAsync( invitation.AccountId );
                 if ( account is null ||
                      !account.Activate( secrets.HashPassword( account, validPassword ), now ).IsSuccess )
                 {
-                    return OperationResult<bool>.Failure( OperationError.Invalid );
+                    return OperationResult.Failure( OperationError.Invalid );
                 }
 
                 invitation.Accept( now );
                 await unitOfWork.CommitAsync();
 
-                return OperationResult<bool>.Success( true );
+                return OperationResult.Success;
             } );
         }
     }

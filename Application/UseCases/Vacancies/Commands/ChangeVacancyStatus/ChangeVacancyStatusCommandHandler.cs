@@ -11,9 +11,9 @@ namespace Application.UseCases.Vacancies.Commands.ChangeVacancyStatus
         IUserRepository users,
         IUnitOfWork unitOfWork
     )
-        : ICommandHandlerWithResult<ChangeVacancyStatusCommand, bool>
+        : ICommandHandler<ChangeVacancyStatusCommand>
     {
-        public Task<OperationResult<bool>> HandleAsync( ChangeVacancyStatusCommand command )
+        public Task<OperationResult> HandleAsync( ChangeVacancyStatusCommand command )
         {
             return unitOfWork.InTransactionAsync( async () =>
             {
@@ -21,17 +21,17 @@ namespace Application.UseCases.Vacancies.Commands.ChangeVacancyStatus
                 Vacancy? vacancy = await vacancies.GetByIdAsync( command.VacancyId, command.ActorId, isAdmin );
                 if ( vacancy is null )
                 {
-                    return OperationResult<bool>.Failure( OperationError.NotFound );
+                    return OperationResult.Failure( OperationError.NotFound );
                 }
 
                 if ( command.Status is not (VacancyStatus.Open or VacancyStatus.Paused or VacancyStatus.Closed) )
                 {
-                    return OperationResult<bool>.Failure( OperationError.Invalid );
+                    return OperationResult.Failure( OperationError.Invalid );
                 }
 
                 if ( vacancy.Status == command.Status )
                 {
-                    return OperationResult<bool>.Success( true );
+                    return OperationResult.Success;
                 }
 
                 Result change = command.Status switch
@@ -43,12 +43,12 @@ namespace Application.UseCases.Vacancies.Commands.ChangeVacancyStatus
                 };
                 if ( change.IsFailure )
                 {
-                    return OperationResult<bool>.Failure( OperationError.Conflict );
+                    return OperationResult.Failure( OperationError.Conflict );
                 }
 
                 await unitOfWork.CommitAsync();
 
-                return OperationResult<bool>.Success( true );
+                return OperationResult.Success;
             } );
         }
     }

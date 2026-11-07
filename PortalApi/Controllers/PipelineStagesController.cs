@@ -54,11 +54,11 @@ namespace PortalApi.Controllers
             Guid vacancyId,
             Guid stageId,
             RenamePipelineStageRequest request,
-            [FromServices] ICommandHandlerWithResult<RenamePipelineStageCommand, bool> handler
+            [FromServices] ICommandHandler<RenamePipelineStageCommand> handler
         )
         {
             RenamePipelineStageCommand command = new( vacancyId, ActorId, stageId, request.Name );
-            OperationResult<bool> result = await handler.HandleAsync( command );
+            OperationResult result = await handler.HandleAsync( command );
 
             return result.Error is { } error ? this.ToProblem( error ) : NoContent();
         }
@@ -68,11 +68,11 @@ namespace PortalApi.Controllers
             Guid vacancyId,
             Guid stageId,
             MovePipelineStageRequest request,
-            [FromServices] ICommandHandlerWithResult<MovePipelineStageCommand, bool> handler
+            [FromServices] ICommandHandler<MovePipelineStageCommand> handler
         )
         {
             MovePipelineStageCommand command = new( vacancyId, ActorId, stageId, request.Position );
-            OperationResult<bool> result = await handler.HandleAsync( command );
+            OperationResult result = await handler.HandleAsync( command );
 
             return result.Error is { } error ? this.ToProblem( error ) : NoContent();
         }
@@ -81,11 +81,11 @@ namespace PortalApi.Controllers
         public async Task<IActionResult> Archive(
             Guid vacancyId,
             Guid stageId,
-            [FromServices] ICommandHandlerWithResult<ArchivePipelineStageCommand, bool> handler
+            [FromServices] ICommandHandler<ArchivePipelineStageCommand> handler
         )
         {
             ArchivePipelineStageCommand command = new( vacancyId, ActorId, stageId );
-            OperationResult<bool> result = await handler.HandleAsync( command );
+            OperationResult result = await handler.HandleAsync( command );
 
             return result.Error is { } error ? this.ToProblem( error ) : NoContent();
         }

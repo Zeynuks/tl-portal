@@ -7,27 +7,27 @@ namespace Application.UseCases.Departments.Commands.ArchiveDepartment
         IDepartmentRepository repository,
         IUnitOfWork unitOfWork,
         TimeProvider timeProvider )
-        : ICommandHandlerWithResult<ArchiveDepartmentCommand, bool>
+        : ICommandHandler<ArchiveDepartmentCommand>
     {
-        public Task<OperationResult<bool>> HandleAsync( ArchiveDepartmentCommand command )
+        public Task<OperationResult> HandleAsync( ArchiveDepartmentCommand command )
         {
             return unitOfWork.InTransactionAsync( async () =>
             {
                 Department? department = await repository.GetByIdAsync( command.Id );
                 if ( department is null )
                 {
-                    return OperationResult<bool>.Failure( OperationError.NotFound );
+                    return OperationResult.Failure( OperationError.NotFound );
                 }
 
                 bool hasEmployeesOrVacancies = await repository.HasEmployeesOrVacanciesAsync( department.Id );
                 if ( department.Archive( hasEmployeesOrVacancies, timeProvider.GetUtcNow().UtcDateTime ).IsFailure )
                 {
-                    return OperationResult<bool>.Failure( OperationError.Conflict );
+                    return OperationResult.Failure( OperationError.Conflict );
                 }
 
                 await unitOfWork.CommitAsync();
 
-                return OperationResult<bool>.Success( true );
+                return OperationResult.Success;
             } );
         }
     }

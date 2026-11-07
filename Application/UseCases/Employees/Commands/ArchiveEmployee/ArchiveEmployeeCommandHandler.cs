@@ -7,20 +7,20 @@ namespace Application.UseCases.Employees.Commands.ArchiveEmployee
         IUnitOfWork unitOfWork,
         TimeProvider clock
     )
-        : ICommandHandlerWithResult<ArchiveEmployeeCommand, bool>
+        : ICommandHandler<ArchiveEmployeeCommand>
     {
-        public Task<OperationResult<bool>> HandleAsync( ArchiveEmployeeCommand command )
+        public Task<OperationResult> HandleAsync( ArchiveEmployeeCommand command )
         {
             return unitOfWork.InTransactionAsync( async () =>
             {
                 if ( await accounts.FindAsync( command.Id ) is not { } employee )
                 {
-                    return OperationResult<bool>.Failure( OperationError.NotFound );
+                    return OperationResult.Failure( OperationError.NotFound );
                 }
 
                 if ( !await accounts.CanDisableAsync( employee.Account, command.ActorId ) )
                 {
-                    return OperationResult<bool>.Failure( OperationError.Conflict );
+                    return OperationResult.Failure( OperationError.Conflict );
                 }
 
                 DateTime now = clock.GetUtcNow().UtcDateTime;
@@ -29,7 +29,7 @@ namespace Application.UseCases.Employees.Commands.ArchiveEmployee
                 await accounts.RevokeSessionsAsync( employee.Account.Id, now );
                 await unitOfWork.CommitAsync();
 
-                return OperationResult<bool>.Success( true );
+                return OperationResult.Success;
             } );
         }
     }

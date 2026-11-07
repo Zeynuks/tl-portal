@@ -10,9 +10,9 @@ namespace Application.UseCases.Vacancies.Commands.ArchiveVacancy
         IUserRepository users,
         IUnitOfWork unitOfWork,
         TimeProvider clock
-    ) : ICommandHandlerWithResult<ArchiveVacancyCommand, bool>
+    ) : ICommandHandler<ArchiveVacancyCommand>
     {
-        public Task<OperationResult<bool>> HandleAsync( ArchiveVacancyCommand command )
+        public Task<OperationResult> HandleAsync( ArchiveVacancyCommand command )
         {
             return unitOfWork.InTransactionAsync( async () =>
             {
@@ -20,18 +20,18 @@ namespace Application.UseCases.Vacancies.Commands.ArchiveVacancy
                 Vacancy? vacancy = await vacancies.GetByIdAsync( command.VacancyId, command.ActorId, isAdmin );
                 if ( vacancy is null )
                 {
-                    return OperationResult<bool>.Failure( OperationError.NotFound );
+                    return OperationResult.Failure( OperationError.NotFound );
                 }
 
                 bool hasActiveApplications = await vacancies.HasActiveApplicationsAsync( vacancy.Id );
                 if ( vacancy.Archive( hasActiveApplications, clock.GetUtcNow().UtcDateTime ).IsFailure )
                 {
-                    return OperationResult<bool>.Failure( OperationError.Conflict );
+                    return OperationResult.Failure( OperationError.Conflict );
                 }
 
                 await unitOfWork.CommitAsync();
 
-                return OperationResult<bool>.Success( true );
+                return OperationResult.Success;
             } );
         }
     }

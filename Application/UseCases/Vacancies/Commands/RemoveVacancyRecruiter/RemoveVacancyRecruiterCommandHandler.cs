@@ -9,9 +9,9 @@ namespace Application.UseCases.Vacancies.Commands.RemoveVacancyRecruiter
         IVacancyRepository vacancies,
         IUserRepository users,
         IUnitOfWork unitOfWork
-    ) : ICommandHandlerWithResult<RemoveVacancyRecruiterCommand, bool>
+    ) : ICommandHandler<RemoveVacancyRecruiterCommand>
     {
-        public Task<OperationResult<bool>> HandleAsync( RemoveVacancyRecruiterCommand command )
+        public Task<OperationResult> HandleAsync( RemoveVacancyRecruiterCommand command )
         {
             return unitOfWork.InTransactionAsync( async () =>
             {
@@ -19,7 +19,7 @@ namespace Application.UseCases.Vacancies.Commands.RemoveVacancyRecruiter
                 Vacancy? vacancy = await vacancies.GetByIdAsync( command.VacancyId, command.ActorId, isAdmin );
                 if ( vacancy is null )
                 {
-                    return OperationResult<bool>.Failure( OperationError.NotFound );
+                    return OperationResult.Failure( OperationError.NotFound );
                 }
 
                 bool hasActiveApplications = await vacancies.HasActiveApplicationsForRecruiterAsync(
@@ -28,12 +28,12 @@ namespace Application.UseCases.Vacancies.Commands.RemoveVacancyRecruiter
                 );
                 if ( vacancy.RemoveRecruiter( command.EmployeeId, hasActiveApplications ).IsFailure )
                 {
-                    return OperationResult<bool>.Failure( OperationError.Conflict );
+                    return OperationResult.Failure( OperationError.Conflict );
                 }
 
                 await unitOfWork.CommitAsync();
 
-                return OperationResult<bool>.Success( true );
+                return OperationResult.Success;
             } );
         }
     }

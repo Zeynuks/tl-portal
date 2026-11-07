@@ -51,10 +51,10 @@ namespace PortalApi.Controllers
         [HttpPost( "{id:guid}/revoke" )]
         public async Task<IActionResult> Revoke(
             Guid id,
-            [FromServices] ICommandHandlerWithResult<RevokeCandidateInviteCommand, bool> handler
+            [FromServices] ICommandHandler<RevokeCandidateInviteCommand> handler
         )
         {
-            OperationResult<bool> result = await handler.HandleAsync( new RevokeCandidateInviteCommand( ActorId, id ) );
+            OperationResult result = await handler.HandleAsync( new RevokeCandidateInviteCommand( ActorId, id ) );
 
             return result.Error is { } error ? this.ToProblem( error ) : NoContent();
         }
@@ -64,11 +64,11 @@ namespace PortalApi.Controllers
         [EnableRateLimiting( "identity" )]
         public async Task<IActionResult> Activate(
             ActivateCandidateRequest request,
-            [FromServices] ICommandHandlerWithResult<ActivateCandidateCommand, bool> handler,
+            [FromServices] ICommandHandler<ActivateCandidateCommand> handler,
             [FromServices] CandidateInvitationMapper mapper
         )
         {
-            OperationResult<bool> result = await handler.HandleAsync( mapper.ToCommand( request ) );
+            OperationResult result = await handler.HandleAsync( mapper.ToCommand( request ) );
 
             return result.Error is { } error ? this.ToProblem( error ) : NoContent();
         }

@@ -7,25 +7,25 @@ namespace Application.UseCases.Employees.Commands.BlockEmployee
         IUnitOfWork unitOfWork,
         TimeProvider clock
     )
-        : ICommandHandlerWithResult<BlockEmployeeCommand, bool>
+        : ICommandHandler<BlockEmployeeCommand>
     {
-        public Task<OperationResult<bool>> HandleAsync( BlockEmployeeCommand command )
+        public Task<OperationResult> HandleAsync( BlockEmployeeCommand command )
         {
             return unitOfWork.InTransactionAsync( async () =>
             {
                 if ( await accounts.FindAsync( command.Id ) is not { } employee )
                 {
-                    return OperationResult<bool>.Failure( OperationError.NotFound );
+                    return OperationResult.Failure( OperationError.NotFound );
                 }
 
                 if ( !await accounts.CanDisableAsync( employee.Account, command.ActorId ) )
                 {
-                    return OperationResult<bool>.Failure( OperationError.Conflict );
+                    return OperationResult.Failure( OperationError.Conflict );
                 }
 
                 if ( employee.Account.Block().IsFailure )
                 {
-                    return OperationResult<bool>.Failure( OperationError.Conflict );
+                    return OperationResult.Failure( OperationError.Conflict );
                 }
 
                 await accounts.ClearManagementAsync( command.Id );
@@ -33,7 +33,7 @@ namespace Application.UseCases.Employees.Commands.BlockEmployee
 
                 await unitOfWork.CommitAsync();
 
-                return OperationResult<bool>.Success( true );
+                return OperationResult.Success;
             } );
         }
     }

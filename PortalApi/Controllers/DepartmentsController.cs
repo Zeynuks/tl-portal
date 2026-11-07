@@ -80,10 +80,10 @@ namespace PortalApi.Controllers
         [HttpDelete( "{id:guid}" )]
         public async Task<IActionResult> Archive(
             Guid id,
-            [FromServices] ICommandHandlerWithResult<ArchiveDepartmentCommand, bool> handler
+            [FromServices] ICommandHandler<ArchiveDepartmentCommand> handler
         )
         {
-            OperationResult<bool> result = await handler.HandleAsync( new ArchiveDepartmentCommand( id ) );
+            OperationResult result = await handler.HandleAsync( new ArchiveDepartmentCommand( id ) );
 
             return result.Error is { } error ? this.ToProblem( error ) : NoContent();
         }

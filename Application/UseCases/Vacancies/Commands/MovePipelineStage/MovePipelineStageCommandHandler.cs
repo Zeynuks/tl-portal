@@ -10,9 +10,9 @@ namespace Application.UseCases.Vacancies.Commands.MovePipelineStage
         IUserRepository users,
         IUnitOfWork unitOfWork
     )
-        : ICommandHandlerWithResult<MovePipelineStageCommand, bool>
+        : ICommandHandler<MovePipelineStageCommand>
     {
-        public Task<OperationResult<bool>> HandleAsync( MovePipelineStageCommand command )
+        public Task<OperationResult> HandleAsync( MovePipelineStageCommand command )
         {
             return unitOfWork.InTransactionAsync( async () =>
             {
@@ -20,18 +20,18 @@ namespace Application.UseCases.Vacancies.Commands.MovePipelineStage
                 Vacancy? vacancy = await vacancies.GetByIdAsync( command.VacancyId, command.ActorId, isAdmin );
                 if ( vacancy is null )
                 {
-                    return OperationResult<bool>.Failure( OperationError.NotFound );
+                    return OperationResult.Failure( OperationError.NotFound );
                 }
 
                 if ( command.Position <= 0 )
                 {
-                    return OperationResult<bool>.Failure( OperationError.Invalid );
+                    return OperationResult.Failure( OperationError.Invalid );
                 }
 
                 PipelineStage? stage = vacancy.Stages.SingleOrDefault( item => item.Id == command.StageId );
                 if ( stage is null )
                 {
-                    return OperationResult<bool>.Failure( OperationError.NotFound );
+                    return OperationResult.Failure( OperationError.NotFound );
                 }
 
                 PipelineStage? displaced = vacancy.Stages.SingleOrDefault( item =>
@@ -39,7 +39,7 @@ namespace Application.UseCases.Vacancies.Commands.MovePipelineStage
                 );
                 if ( stage.ArchivedAt is not null || displaced?.ArchivedAt is not null )
                 {
-                    return OperationResult<bool>.Failure( OperationError.Conflict );
+                    return OperationResult.Failure( OperationError.Conflict );
                 }
 
                 int originalPosition = stage.Position;
@@ -61,7 +61,7 @@ namespace Application.UseCases.Vacancies.Commands.MovePipelineStage
                     await unitOfWork.CommitAsync();
                 }
 
-                return OperationResult<bool>.Success( true );
+                return OperationResult.Success;
             } );
         }
     }
