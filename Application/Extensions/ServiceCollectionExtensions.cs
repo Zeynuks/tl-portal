@@ -37,6 +37,10 @@ using Application.UseCases.Vacancies.Commands.AssignVacancyRecruiter;
 using Application.UseCases.Vacancies.Commands.RemoveVacancyRecruiter;
 using Application.UseCases.Vacancies.Commands.ArchiveVacancy;
 using Application.UseCases.Vacancies.Queries.ListAvailableVacancyRecruiters;
+using Application.UseCases.JobApplications;
+using Application.UseCases.JobApplications.Commands.CreateJobApplication;
+using Application.UseCases.JobApplications.Queries.ListApplicationSources;
+using Application.UseCases.JobApplications.Queries.ListCandidateMentors;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Application.Extensions
@@ -139,6 +143,19 @@ namespace Application.Extensions
             services.AddScoped<
                 IQueryHandlerWithResult<ListAvailableVacancyRecruitersQuery, IReadOnlyList<VacancyRecruiterResult>>,
                 ListAvailableVacancyRecruitersQueryHandler
+            >();
+
+            services.AddScoped<
+                ICommandHandlerWithResult<CreateJobApplicationCommand, CreatedJobApplicationResult>,
+                CreateJobApplicationCommandHandler
+            >();
+            services.AddScoped<
+                IQueryHandlerWithResult<ListApplicationSourcesQuery, IReadOnlyList<ApplicationSourceResult>>,
+                ListApplicationSourcesQueryHandler
+            >();
+            services.AddScoped<
+                IQueryHandlerWithResult<ListCandidateMentorsQuery, IReadOnlyList<CandidateMentorResult>>,
+                ListCandidateMentorsQueryHandler
             >();
 
             return services;

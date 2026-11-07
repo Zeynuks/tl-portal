@@ -1,5 +1,6 @@
 using Application.UseCases.Vacancies;
 using Application.UseCases.Vacancies.Queries.ListVacancies;
+using Domain.Identity;
 using Domain.Recruitment;
 using Infrastructure.Foundation.Database;
 using Microsoft.EntityFrameworkCore;
@@ -74,7 +75,7 @@ namespace Infrastructure.Repositories
                 return null;
             }
 
-            return await VacancyAccess.ActiveRecruiters( db )
+            return await ActiveEmployees.WithRole( db, RoleName.Recruiter )
                 .Where( employee => vacancy.Any( item =>
                     !item.Recruiters.Any( recruiter => recruiter.EmployeeId == employee.Id ) ) )
                 .OrderBy( employee => EF.Property<string>( employee, "LastName" ) )

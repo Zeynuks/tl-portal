@@ -5,6 +5,7 @@ namespace Domain.Identity
         CandidateInvitationManage,
         DepartmentManage,
         EmployeeManage,
-        VacancyManage
+        VacancyManage,
+        ApplicationManage
     }
 }

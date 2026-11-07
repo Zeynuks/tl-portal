@@ -1,4 +1,5 @@
 using Application.UseCases.Vacancies;
+using Domain.Identity;
 using Domain.Recruitment;
 using Infrastructure.Foundation.Database;
 using Microsoft.EntityFrameworkCore;
@@ -39,7 +40,7 @@ namespace Infrastructure.Repositories
 
         public Task<Guid?> GetRecruiterEmployeeIdAsync( Guid accountId )
         {
-            return VacancyAccess.ActiveRecruiters( db )
+            return ActiveEmployees.WithRole( db, RoleName.Recruiter )
                 .Where( employee => employee.AccountId == accountId )
                 .Select( employee => ( Guid? )employee.Id )
                 .SingleOrDefaultAsync();
@@ -47,7 +48,7 @@ namespace Infrastructure.Repositories
 
         public Task<bool> IsActiveRecruiterAsync( Guid employeeId )
         {
-            return VacancyAccess.ActiveRecruiters( db ).AnyAsync( employee => employee.Id == employeeId );
+            return ActiveEmployees.WithRole( db, RoleName.Recruiter ).AnyAsync( employee => employee.Id == employeeId );
         }
 
         public void Add( Vacancy vacancy )

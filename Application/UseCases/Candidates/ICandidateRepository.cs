@@ -4,6 +4,7 @@ namespace Application.UseCases.Candidates
 {
     public interface ICandidateRepository
     {
+        Task<Candidate?> GetByAccountIdAsync( Guid accountId );
         void Add( Candidate candidate );
     }
 }

@@ -41,9 +41,18 @@ namespace Infrastructure.Foundation.Database
 
         protected override void OnConfiguring( DbContextOptionsBuilder optionsBuilder )
         {
-            optionsBuilder.UseSeeding( ( context, _ ) => IdentitySeeder.Seed( ( TlPortalDbContext )context ) )
-                .UseAsyncSeeding( ( context, _, cancellationToken ) =>
-                    IdentitySeeder.SeedAsync( ( TlPortalDbContext )context, cancellationToken ) );
+            optionsBuilder.UseSeeding( ( context, _ ) =>
+                {
+                    TlPortalDbContext db = ( TlPortalDbContext )context;
+                    IdentitySeeder.Seed( db );
+                    ApplicationSourceSeeder.Seed( db );
+                } )
+                .UseAsyncSeeding( async ( context, _, cancellationToken ) =>
+                {
+                    TlPortalDbContext db = ( TlPortalDbContext )context;
+                    await IdentitySeeder.SeedAsync( db, cancellationToken );
+                    await ApplicationSourceSeeder.SeedAsync( db, cancellationToken );
+                } );
         }
 
         protected override void OnModelCreating( ModelBuilder modelBuilder )

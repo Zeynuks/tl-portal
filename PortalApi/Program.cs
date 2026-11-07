@@ -27,6 +27,7 @@ builder.Services.AddSingleton<CandidateInvitationMapper>();
 builder.Services.AddSingleton<DepartmentMapper>();
 builder.Services.AddSingleton<EmployeeMapper>();
 builder.Services.AddSingleton<VacancyMapper>();
+builder.Services.AddSingleton<JobApplicationMapper>();
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
 builder.Services.AddEndpointsApiExplorer();
