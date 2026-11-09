@@ -45,13 +45,13 @@ namespace Infrastructure.Foundation.Database
                 {
                     TlPortalDbContext db = ( TlPortalDbContext )context;
                     IdentitySeeder.Seed( db );
-                    ApplicationSourceSeeder.Seed( db );
+                    RecruitmentSeeder.Seed( db );
                 } )
                 .UseAsyncSeeding( async ( context, _, cancellationToken ) =>
                 {
                     TlPortalDbContext db = ( TlPortalDbContext )context;
                     await IdentitySeeder.SeedAsync( db, cancellationToken );
-                    await ApplicationSourceSeeder.SeedAsync( db, cancellationToken );
+                    await RecruitmentSeeder.SeedAsync( db, cancellationToken );
                 } );
         }
 

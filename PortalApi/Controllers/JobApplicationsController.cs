@@ -5,6 +5,12 @@ using Application.UseCases.JobApplications;
 using Application.UseCases.JobApplications.Commands.CreateJobApplication;
 using Application.UseCases.JobApplications.Queries.ListApplicationSources;
 using Application.UseCases.JobApplications.Queries.ListCandidateMentors;
+using Application.UseCases.JobApplications.Commands.MoveJobApplication;
+using Application.UseCases.JobApplications.Commands.DecideJobApplication;
+using Application.UseCases.JobApplications.Queries.ListStaffJobApplications;
+using Application.UseCases.JobApplications.Queries.GetStaffJobApplication;
+using Application.UseCases.JobApplications.Queries.ListRejectionReasons;
+using Application.UseCases.JobApplications.Queries.GetVacancyKanban;
 using Contracts.JobApplicationDtos;
 using Domain.Identity;
 using Microsoft.AspNetCore.Authorization;
@@ -15,10 +21,11 @@ namespace PortalApi.Controllers
 {
     [ApiController]
     [Route( "api/applications" )]
-    [Authorize( Policy = nameof( PermissionName.ApplicationManage ) )]
+    [Authorize]
     public sealed class JobApplicationsController( JobApplicationMapper mapper ) : ControllerBase
     {
         [HttpPost]
+        [Authorize( Policy = nameof( PermissionName.ApplicationManage ) )]
         public async Task<ActionResult<CreatedJobApplicationDto>> Create(
             CreateJobApplicationRequest request,
             [FromServices] ICommandHandlerWithResult<CreateJobApplicationCommand, CreatedJobApplicationResult> handler
@@ -34,6 +41,7 @@ namespace PortalApi.Controllers
         }
 
         [HttpGet( "sources" )]
+        [Authorize( Policy = nameof( PermissionName.ApplicationManage ) )]
         public async Task<ActionResult<IReadOnlyList<ApplicationSourceDto>>> ListSources(
             [FromServices]
             IQueryHandlerWithResult<ListApplicationSourcesQuery, IReadOnlyList<ApplicationSourceResult>> handler
@@ -49,6 +57,7 @@ namespace PortalApi.Controllers
         }
 
         [HttpGet( "mentors" )]
+        [Authorize( Policy = nameof( PermissionName.ApplicationManage ) )]
         public async Task<ActionResult<IReadOnlyList<CandidateMentorDto>>> ListMentors(
             [FromServices]
             IQueryHandlerWithResult<ListCandidateMentorsQuery, IReadOnlyList<CandidateMentorResult>> handler,
@@ -62,6 +71,113 @@ namespace PortalApi.Controllers
             return result.Error is { } error
                 ? this.ToProblem( error )
                 : Ok( result.Value!.Select( mapper.ToDto ).ToArray() );
+        }
+
+        [HttpGet]
+        [Authorize( Policy = nameof( PermissionName.ApplicationView ) )]
+        public async Task<ActionResult<IReadOnlyList<StaffJobApplicationSummaryDto>>> List(
+            [FromServices]
+            IQueryHandlerWithResult<ListStaffJobApplicationsQuery, IReadOnlyList<StaffJobApplicationSummary>> handler,
+            [FromQuery] Guid? vacancyId,
+            [FromQuery] Guid? stageId,
+            [FromQuery] bool activeOnly = false,
+            [FromQuery] int offset = 0,
+            [FromQuery] int limit = 50
+        )
+        {
+            ListStaffJobApplicationsQuery query = new(
+                ActorId,
+                vacancyId,
+                stageId,
+                activeOnly,
+                offset,
+                limit
+            );
+            OperationResult<IReadOnlyList<StaffJobApplicationSummary>> result = await handler.HandleAsync( query );
+
+            return result.Error is { } error
+                ? this.ToProblem( error )
+                : Ok( result.Value!.Select( mapper.ToDto ).ToArray() );
+        }
+
+        [HttpGet( "~/api/vacancies/{vacancyId:guid}/kanban" )]
+        [Authorize( Policy = nameof( PermissionName.ApplicationView ) )]
+        public async Task<ActionResult<IReadOnlyList<KanbanColumnDto>>> GetKanban(
+            Guid vacancyId,
+            [FromServices] IQueryHandlerWithResult<GetVacancyKanbanQuery, IReadOnlyList<KanbanColumnResult>> handler
+        )
+        {
+            OperationResult<IReadOnlyList<KanbanColumnResult>> result = await handler.HandleAsync(
+                new GetVacancyKanbanQuery( vacancyId, ActorId )
+            );
+
+            return result.Error is { } error
+                ? this.ToProblem( error )
+                : Ok( result.Value!.Select( mapper.ToDto ).ToArray() );
+        }
+
+        [HttpGet( "{id:guid}" )]
+        [Authorize( Policy = nameof( PermissionName.ApplicationView ) )]
+        public async Task<ActionResult<StaffJobApplicationDetailDto>> Get(
+            Guid id,
+            [FromServices] IQueryHandlerWithResult<GetStaffJobApplicationQuery, StaffJobApplicationDetail> handler
+        )
+        {
+            OperationResult<StaffJobApplicationDetail> result = await handler.HandleAsync(
+                new GetStaffJobApplicationQuery( id, ActorId )
+            );
+
+            return result.Error is { } error ? this.ToProblem( error ) : Ok( mapper.ToDto( result.Value! ) );
+        }
+
+        [HttpPost( "{id:guid}/stage-transitions" )]
+        [Authorize( Policy = nameof( PermissionName.ApplicationManage ) )]
+        public async Task<IActionResult> Move(
+            Guid id,
+            MoveJobApplicationRequest request,
+            [FromServices] ICommandHandler<MoveJobApplicationCommand> handler
+        )
+        {
+            MoveJobApplicationCommand command = new(
+                id,
+                ActorId,
+                request.StageId,
+                request.ExpectedSequence,
+                request.Feedback
+            );
+            OperationResult result = await handler.HandleAsync( command );
+
+            return result.Error is { } error ? this.ToProblem( error ) : NoContent();
+        }
+
+        [HttpGet( "rejection-reasons" )]
+        [Authorize( Policy = nameof( PermissionName.ApplicationManage ) )]
+        public async Task<ActionResult<IReadOnlyList<RejectionReasonDto>>> ListRejectionReasons(
+            [FromServices]
+            IQueryHandlerWithResult<ListRejectionReasonsQuery, IReadOnlyList<RejectionReasonResult>> handler
+        )
+        {
+            OperationResult<IReadOnlyList<RejectionReasonResult>> result = await handler.HandleAsync(
+                new ListRejectionReasonsQuery()
+            );
+
+            return result.Error is { } error
+                ? this.ToProblem( error )
+                : Ok( result.Value!.Select( mapper.ToDto ).ToArray() );
+        }
+
+        [HttpPost( "{id:guid}/decision" )]
+        [Authorize( Policy = nameof( PermissionName.ApplicationManage ) )]
+        public async Task<IActionResult> Decide(
+            Guid id,
+            DecideJobApplicationRequest request,
+            [FromServices] ICommandHandler<DecideJobApplicationCommand> handler
+        )
+        {
+            DecideJobApplicationCommand command = new( id, ActorId, request.Outcome, request.RejectionReasonId );
+            OperationResult result = await handler.HandleAsync( command );
+
+            return result.Error is { } error ? this.ToProblem( error ) : NoContent();
         }
 
         private Guid ActorId => Guid.Parse( User.FindFirstValue( JwtRegisteredClaimNames.Sub )! );

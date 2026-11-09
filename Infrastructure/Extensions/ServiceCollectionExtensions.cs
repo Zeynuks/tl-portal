@@ -64,6 +64,7 @@ namespace Infrastructure.Extensions
             services.AddScoped<IVacancyRepository, VacancyRepository>();
             services.AddScoped<IVacancyReadRepository, VacancyReadRepository>();
             services.AddScoped<IJobApplicationRepository, JobApplicationRepository>();
+            services.AddScoped<IJobApplicationReadRepository, JobApplicationReadRepository>();
             services.AddScoped<IApplicationSourceRepository, ApplicationSourceRepository>();
             services.AddScoped<ICandidateMentorReadRepository, CandidateMentorReadRepository>();
             services.AddScoped<IChatThreadRepository, ChatThreadRepository>();

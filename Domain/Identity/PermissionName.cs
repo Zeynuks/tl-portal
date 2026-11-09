@@ -6,6 +6,8 @@ namespace Domain.Identity
         DepartmentManage,
         EmployeeManage,
         VacancyManage,
-        ApplicationManage
+        ApplicationManage,
+        ApplicationView,
+        OwnApplicationView
     }
 }

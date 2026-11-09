@@ -14,6 +14,25 @@ namespace Infrastructure.Repositories
             );
         }
 
+        public Task<JobApplication?> GetForUpdateAsync( Guid id, Guid actorId, bool isAdmin )
+        {
+            return JobApplicationAccess.ForStaff( db, actorId, isAdmin, canWrite: true )
+                .Include( application => application.StageHistory )
+                .Include( application => application.Decision )
+                .SingleOrDefaultAsync( application => application.Id == id );
+        }
+
+        public Task<PipelineStage?> GetStageAsync( Guid vacancyId, Guid stageId )
+        {
+            return db.PipelineStages.SingleOrDefaultAsync( stage =>
+                stage.VacancyId == vacancyId && stage.Id == stageId );
+        }
+
+        public Task<bool> RejectionReasonExistsAsync( Guid id )
+        {
+            return db.RejectionReasons.AnyAsync( reason => reason.Id == id );
+        }
+
         public void Add( JobApplication application )
         {
             db.JobApplications.Add( application );

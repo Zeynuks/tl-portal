@@ -41,6 +41,14 @@ using Application.UseCases.JobApplications;
 using Application.UseCases.JobApplications.Commands.CreateJobApplication;
 using Application.UseCases.JobApplications.Queries.ListApplicationSources;
 using Application.UseCases.JobApplications.Queries.ListCandidateMentors;
+using Application.UseCases.JobApplications.Commands.MoveJobApplication;
+using Application.UseCases.JobApplications.Commands.DecideJobApplication;
+using Application.UseCases.JobApplications.Queries.ListStaffJobApplications;
+using Application.UseCases.JobApplications.Queries.GetStaffJobApplication;
+using Application.UseCases.JobApplications.Queries.ListOwnJobApplications;
+using Application.UseCases.JobApplications.Queries.GetOwnJobApplication;
+using Application.UseCases.JobApplications.Queries.ListRejectionReasons;
+using Application.UseCases.JobApplications.Queries.GetVacancyKanban;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Application.Extensions
@@ -156,6 +164,40 @@ namespace Application.Extensions
             services.AddScoped<
                 IQueryHandlerWithResult<ListCandidateMentorsQuery, IReadOnlyList<CandidateMentorResult>>,
                 ListCandidateMentorsQueryHandler
+            >();
+
+            services.AddScoped<
+                ICommandHandler<MoveJobApplicationCommand>,
+                MoveJobApplicationCommandHandler
+            >();
+            services.AddScoped<
+                ICommandHandler<DecideJobApplicationCommand>,
+                DecideJobApplicationCommandHandler
+            >();
+            services.AddScoped<
+                IQueryHandlerWithResult<ListStaffJobApplicationsQuery, IReadOnlyList<StaffJobApplicationSummary>>,
+                ListStaffJobApplicationsQueryHandler
+            >();
+            services.AddScoped<
+                IQueryHandlerWithResult<GetStaffJobApplicationQuery, StaffJobApplicationDetail>,
+                GetStaffJobApplicationQueryHandler
+            >();
+            services.AddScoped<
+                IQueryHandlerWithResult<ListOwnJobApplicationsQuery, IReadOnlyList<JobApplicationSummary>>,
+                ListOwnJobApplicationsQueryHandler
+            >();
+            services.AddScoped<
+                IQueryHandlerWithResult<GetOwnJobApplicationQuery, CandidateJobApplicationDetail>,
+                GetOwnJobApplicationQueryHandler
+            >();
+            services.AddScoped<
+                IQueryHandlerWithResult<ListRejectionReasonsQuery, IReadOnlyList<RejectionReasonResult>>,
+                ListRejectionReasonsQueryHandler
+            >();
+
+            services.AddScoped<
+                IQueryHandlerWithResult<GetVacancyKanbanQuery, IReadOnlyList<KanbanColumnResult>>,
+                GetVacancyKanbanQueryHandler
             >();
 
             return services;
