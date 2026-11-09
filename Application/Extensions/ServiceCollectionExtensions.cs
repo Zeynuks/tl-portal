@@ -49,6 +49,11 @@ using Application.UseCases.JobApplications.Queries.ListOwnJobApplications;
 using Application.UseCases.JobApplications.Queries.GetOwnJobApplication;
 using Application.UseCases.JobApplications.Queries.ListRejectionReasons;
 using Application.UseCases.JobApplications.Queries.GetVacancyKanban;
+using Application.UseCases.Chats;
+using Application.UseCases.Chats.Queries.GetChat;
+using Application.UseCases.Chats.Queries.ListChatMessages;
+using Application.UseCases.Chats.Commands.SendChatMessage;
+using Application.UseCases.Chats.Commands.MarkChatRead;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Application.Extensions
@@ -198,6 +203,23 @@ namespace Application.Extensions
             services.AddScoped<
                 IQueryHandlerWithResult<GetVacancyKanbanQuery, IReadOnlyList<KanbanColumnResult>>,
                 GetVacancyKanbanQueryHandler
+            >();
+
+            services.AddScoped<
+                IQueryHandlerWithResult<GetChatQuery, ChatSummaryResult>,
+                GetChatQueryHandler
+            >();
+            services.AddScoped<
+                IQueryHandlerWithResult<ListChatMessagesQuery, IReadOnlyList<ChatMessageResult>>,
+                ListChatMessagesQueryHandler
+            >();
+            services.AddScoped<
+                ICommandHandlerWithResult<SendChatMessageCommand, ChatMessageResult>,
+                SendChatMessageCommandHandler
+            >();
+            services.AddScoped<
+                ICommandHandler<MarkChatReadCommand>,
+                MarkChatReadCommandHandler
             >();
 
             return services;

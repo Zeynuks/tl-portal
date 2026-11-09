@@ -8,6 +8,14 @@ namespace Domain.Communication
         public DateTime? LeftAt { get; private set; }
         public DateTime? LastReadAt { get; private set; }
 
+        internal void MarkRead( DateTime sentAt )
+        {
+            if ( LastReadAt is null || LastReadAt < sentAt )
+            {
+                LastReadAt = sentAt;
+            }
+        }
+
         internal ChatParticipant(
             Guid applicationId,
             Guid accountId,

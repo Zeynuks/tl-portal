@@ -1,0 +1,86 @@
+using Application.UseCases.Chats;
+using Domain.Communication;
+using Infrastructure.Foundation.Database;
+using Microsoft.EntityFrameworkCore;
+
+namespace Infrastructure.Repositories
+{
+    internal sealed class ChatReadRepository( TlPortalDbContext db ) : IChatReadRepository
+    {
+        public Task<bool> IsParticipantAsync( Guid applicationId, Guid accountId )
+        {
+            return ChatAccess.ActiveMembership( db, applicationId, accountId ).AnyAsync();
+        }
+
+        public Task<bool> ContainsMessageAsync( Guid applicationId, Guid messageId )
+        {
+            return db.ChatMessages.AnyAsync( message =>
+                message.ApplicationId == applicationId && message.Id == messageId );
+        }
+
+        public async Task<ChatSummaryResult?> GetSummaryAsync( Guid applicationId, Guid accountId )
+        {
+            return await ChatAccess.ActiveMembership( db, applicationId, accountId )
+                .Select( membership => new ChatSummaryResult(
+                    membership.ApplicationId,
+                    membership.LastReadAt,
+                    db.ChatMessages.Count( message =>
+                        message.ApplicationId == membership.ApplicationId &&
+                        message.AuthorAccountId != accountId &&
+                        ( membership.LastReadAt == null || message.SentAt > membership.LastReadAt ) ),
+                    (
+                        from participant in db.ChatParticipants
+                        where participant.ApplicationId == membership.ApplicationId && participant.LeftAt == null
+                        join account in db.Accounts on participant.AccountId equals account.Id
+                        join staff in db.EmployeeProfiles on account.Id equals staff.AccountId into employees
+                        from employee in employees.DefaultIfEmpty()
+                        join person in db.Candidates on account.Id equals person.AccountId into candidates
+                        from candidate in candidates.DefaultIfEmpty()
+                        orderby participant.JoinedAt, participant.AccountId
+                        select new ChatParticipantResult(
+                            account.Id,
+                            EF.Property<string>( employee!, "FirstName" ) ??
+                            EF.Property<string>( candidate!, "FirstName" ),
+                            EF.Property<string>( employee!, "LastName" ) ??
+                            EF.Property<string>( candidate!, "LastName" )
+                        )
+                    ).ToArray()
+                ) )
+                .SingleOrDefaultAsync();
+        }
+
+        public async Task<IReadOnlyList<ChatMessageResult>> ListMessagesAsync(
+            Guid applicationId,
+            Guid accountId,
+            Guid? beforeMessageId,
+            int limit
+        )
+        {
+            IQueryable<ChatParticipant> membership = ChatAccess.ActiveMembership( db, applicationId, accountId );
+            IQueryable<ChatMessage> messages = db.ChatMessages.Where( message =>
+                message.ApplicationId == applicationId && membership.Any() );
+            if ( beforeMessageId is { } id )
+            {
+                messages = messages.Where( message => db.ChatMessages.Any( cursor =>
+                    cursor.ApplicationId == applicationId && cursor.Id == id &&
+                    ( message.SentAt < cursor.SentAt ||
+                      ( message.SentAt == cursor.SentAt && message.Id.CompareTo( cursor.Id ) < 0 ) )
+                ) );
+            }
+
+            ChatMessageResult[] page = await messages.OrderByDescending( message => message.SentAt )
+                .ThenByDescending( message => message.Id )
+                .Take( limit )
+                .Select( message => new ChatMessageResult(
+                    message.Id,
+                    message.AuthorAccountId,
+                    message.Body,
+                    message.SentAt
+                ) )
+                .ToArrayAsync();
+            Array.Reverse( page );
+
+            return page;
+        }
+    }
+}

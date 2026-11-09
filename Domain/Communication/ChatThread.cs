@@ -41,6 +41,20 @@ namespace Domain.Communication
             return Result<ChatThread>.Success( thread );
         }
 
+        public Result MarkRead( Guid accountId, ChatMessage message )
+        {
+            ChatParticipant? participant =
+                _participants.Find( item => item.AccountId == accountId && item.LeftAt is null );
+            if ( participant is null || message.ApplicationId != ApplicationId )
+            {
+                return Result.Failure( "Сообщение недоступно участнику чата." );
+            }
+
+            participant.MarkRead( message.SentAt );
+
+            return Result.Success();
+        }
+
         public Result<ChatMessage> Send( Guid authorAccountId, string? body, IEnumerable<Guid> fileIds, DateTime now )
         {
             if ( !_participants.Any( participant =>
