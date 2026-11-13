@@ -4,6 +4,13 @@ namespace Application.UseCases.Chats
     {
         Task<ChatSummaryResult?> GetSummaryAsync( Guid applicationId, Guid accountId );
         Task<bool> IsParticipantAsync( Guid applicationId, Guid accountId );
+
+        Task<IReadOnlyList<Guid>> ListNotificationSessionIdsAsync(
+            Guid applicationId,
+            DateTime now,
+            CancellationToken cancellationToken
+        );
+
         Task<bool> ContainsMessageAsync( Guid applicationId, Guid messageId );
 
         Task<IReadOnlyList<ChatMessageResult>> ListMessagesAsync(

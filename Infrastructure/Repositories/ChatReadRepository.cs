@@ -1,5 +1,6 @@
 using Application.UseCases.Chats;
 using Domain.Communication;
+using Domain.Identity;
 using Infrastructure.Foundation.Database;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,6 +17,22 @@ namespace Infrastructure.Repositories
         {
             return db.ChatMessages.AnyAsync( message =>
                 message.ApplicationId == applicationId && message.Id == messageId );
+        }
+
+        public async Task<IReadOnlyList<Guid>> ListNotificationSessionIdsAsync(
+            Guid applicationId,
+            DateTime now,
+            CancellationToken cancellationToken
+        )
+        {
+            return await (
+                from participant in db.ChatParticipants
+                join account in db.Accounts on participant.AccountId equals account.Id
+                join session in db.RefreshSessions on account.Id equals session.AccountId
+                where participant.ApplicationId == applicationId && participant.LeftAt == null &&
+                      account.Status == UserStatus.Active && session.RevokedAt == null && session.ExpiresAt > now
+                select session.Id
+            ).ToArrayAsync( cancellationToken );
         }
 
         public async Task<ChatSummaryResult?> GetSummaryAsync( Guid applicationId, Guid accountId )

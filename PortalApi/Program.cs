@@ -3,6 +3,7 @@ using System.Security.Claims;
 using System.Threading.RateLimiting;
 using PortalApi.Mappings;
 using PortalApi.Security;
+using PortalApi.Realtime;
 using Application.CQRSInterfaces;
 using Application.Extensions;
 using Application.UseCases.Identity;
@@ -14,6 +15,7 @@ using Infrastructure.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
@@ -30,6 +32,10 @@ builder.Services.AddSingleton<VacancyMapper>();
 builder.Services.AddSingleton<JobApplicationMapper>();
 builder.Services.AddSingleton<ChatMapper>();
 builder.Services.AddControllers();
+builder.Services.AddSignalR();
+builder.Services.AddSingleton<IUserIdProvider, SessionUserIdProvider>();
+builder.Services.AddScoped<ChatNotifications>();
+builder.Logging.AddFilter( "Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning );
 builder.Services.AddProblemDetails();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen( options =>
@@ -62,6 +68,19 @@ builder.Services.AddOptions<JwtBearerOptions>( JwtBearerDefaults.AuthenticationS
         };
         options.Events = new JwtBearerEvents
         {
+            OnMessageReceived = context =>
+            {
+                if ( context.Request.Path == ChatHub.Path &&
+                     !context.Request.Headers.ContainsKey( "Authorization" ) &&
+                     context.Request.Query.TryGetValue( "access_token",
+                         out Microsoft.Extensions.Primitives.StringValues token ) &&
+                     token.Count == 1 )
+                {
+                    context.Token = token[ 0 ];
+                }
+
+                return Task.CompletedTask;
+            },
             OnTokenValidated = async context =>
             {
                 IRefreshSessionRepository sessions =
@@ -132,4 +151,5 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+app.MapHub<ChatHub>( ChatHub.Path, options => options.CloseOnAuthenticationExpiration = true );
 app.Run();

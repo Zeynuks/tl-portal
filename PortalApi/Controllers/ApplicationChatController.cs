@@ -10,6 +10,7 @@ using Contracts.ChatDtos;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PortalApi.Mappings;
+using PortalApi.Realtime;
 
 namespace PortalApi.Controllers
 {
@@ -51,15 +52,23 @@ namespace PortalApi.Controllers
         public async Task<ActionResult<ChatMessageDto>> Send(
             Guid applicationId,
             SendChatMessageRequest request,
-            [FromServices] ICommandHandlerWithResult<SendChatMessageCommand, ChatMessageResult> handler
+            [FromServices] ICommandHandlerWithResult<SendChatMessageCommand, ChatMessageResult> handler,
+            [FromServices] ChatNotifications notifications,
+            CancellationToken cancellationToken
         )
         {
             SendChatMessageCommand command = new( applicationId, ActorId, request.Body );
             OperationResult<ChatMessageResult> result = await handler.HandleAsync( command );
 
-            return result.Error is { } error
-                ? this.ToProblem( error )
-                : StatusCode( StatusCodes.Status201Created, mapper.ToDto( result.Value! ) );
+            if ( result.Error is { } error )
+            {
+                return this.ToProblem( error );
+            }
+
+            ChatMessageDto message = mapper.ToDto( result.Value! );
+            await notifications.PublishMessageAddedAsync( applicationId, message.Id, cancellationToken );
+
+            return StatusCode( StatusCodes.Status201Created, message );
         }
 
         [HttpPut( "read-state" )]
