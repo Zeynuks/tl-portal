@@ -17,7 +17,15 @@ namespace Infrastructure.Foundation.Database.Seeding
             ( PermissionName.ApplicationManage, "Управление откликами", [ RoleName.Admin, RoleName.Recruiter ] ),
             ( PermissionName.ApplicationView, "Просмотр откликов",
                 [ RoleName.Admin, RoleName.Recruiter, RoleName.Mentor ] ),
-            ( PermissionName.OwnApplicationView, "Просмотр своих откликов", [ RoleName.Candidate ] )
+            ( PermissionName.OwnApplicationView, "Просмотр своих откликов", [ RoleName.Candidate ] ),
+            ( PermissionName.CandidateDocumentView,
+                "Просмотр документов кандидата",
+                [ RoleName.Admin, RoleName.Recruiter, RoleName.Mentor, RoleName.Candidate ]
+            ),
+            ( PermissionName.CandidateDocumentManage,
+                "Управление документами кандидата",
+                [ RoleName.Admin, RoleName.Recruiter, RoleName.Candidate ]
+            )
         ];
 
         internal static void Seed( TlPortalDbContext context )

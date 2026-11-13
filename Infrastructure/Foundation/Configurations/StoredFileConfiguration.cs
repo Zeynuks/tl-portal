@@ -16,6 +16,9 @@ namespace Infrastructure.Foundation.Configurations
             builder.Property( x => x.Id )
                 .ValueGeneratedNever();
 
+            builder.Property( x => x.OriginalName )
+                .HasMaxLength( StoredFile.MaxOriginalNameLength );
+
             builder.HasIndex( x => x.StorageKey )
                 .IsUnique();
 

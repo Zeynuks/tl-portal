@@ -8,6 +8,8 @@ namespace Domain.Identity
         VacancyManage,
         ApplicationManage,
         ApplicationView,
-        OwnApplicationView
+        OwnApplicationView,
+        CandidateDocumentView,
+        CandidateDocumentManage
     }
 }

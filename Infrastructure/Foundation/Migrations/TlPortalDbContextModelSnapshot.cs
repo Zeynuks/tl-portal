@@ -122,13 +122,17 @@ namespace Infrastructure.Foundation.Migrations
                 b.Property<Guid>( "Id" )
                     .HasColumnType( "uuid" );
 
+                b.Property<DateTime?>( "DeletedAt" )
+                    .HasColumnType( "timestamp with time zone" );
+
                 b.Property<string>( "MimeType" )
                     .IsRequired()
                     .HasColumnType( "text" );
 
                 b.Property<string>( "OriginalName" )
                     .IsRequired()
-                    .HasColumnType( "text" );
+                    .HasMaxLength( 255 )
+                    .HasColumnType( "character varying(255)" );
 
                 b.Property<long>( "SizeBytes" )
                     .HasColumnType( "bigint" );
@@ -367,7 +371,7 @@ namespace Infrastructure.Foundation.Migrations
                     .HasColumnType( "timestamp with time zone" );
 
                 b.Property<DateTime?>( "DeletedAt" )
-                        .IsConcurrencyToken()
+                    .IsConcurrencyToken()
                     .HasColumnType( "timestamp with time zone" );
 
                 b.Property<Guid?>( "ManagerEmployeeId" )

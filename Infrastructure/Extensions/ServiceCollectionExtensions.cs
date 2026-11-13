@@ -2,6 +2,7 @@ using System.Text;
 using Application;
 using Application.Interfaces;
 using Application.UseCases.CandidateInvitations;
+using Application.UseCases.CandidateDocuments;
 using Application.UseCases.Candidates;
 using Application.UseCases.Departments;
 using Application.UseCases.Employees;
@@ -50,6 +51,7 @@ namespace Infrastructure.Extensions
                 connection,
                 postgres => postgres.SetPostgresVersion( 16, 0 )
             ) );
+            services.AddS3Storage( configuration );
             services.AddScoped<IUnitOfWork, UnitOfWork>();
             services.AddScoped<IUserRepository, UserRepository>();
             services.AddScoped<IRoleRepository, RoleRepository>();
@@ -57,6 +59,7 @@ namespace Infrastructure.Extensions
             services.AddScoped<IRefreshSessionRepository, RefreshSessionRepository>();
             services.AddScoped<ICandidateInvitationRepository, CandidateInvitationRepository>();
             services.AddScoped<ICandidateRepository, CandidateRepository>();
+            services.AddScoped<ICandidateDocumentRepository, CandidateDocumentRepository>();
             services.AddScoped<IDepartmentRepository, DepartmentRepository>();
             services.AddScoped<IDepartmentReadRepository, DepartmentReadRepository>();
             services.AddScoped<IEmployeeRepository, EmployeeRepository>();

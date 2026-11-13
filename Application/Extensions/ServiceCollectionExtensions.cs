@@ -54,6 +54,11 @@ using Application.UseCases.Chats.Queries.GetChat;
 using Application.UseCases.Chats.Queries.ListChatMessages;
 using Application.UseCases.Chats.Commands.SendChatMessage;
 using Application.UseCases.Chats.Commands.MarkChatRead;
+using Application.UseCases.CandidateDocuments;
+using Application.UseCases.CandidateDocuments.Commands.UploadCandidateDocument;
+using Application.UseCases.CandidateDocuments.Commands.DeleteCandidateDocument;
+using Application.UseCases.CandidateDocuments.Queries.ListCandidateDocuments;
+using Application.UseCases.CandidateDocuments.Queries.DownloadCandidateDocument;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Application.Extensions
@@ -220,6 +225,23 @@ namespace Application.Extensions
             services.AddScoped<
                 ICommandHandler<MarkChatReadCommand>,
                 MarkChatReadCommandHandler
+            >();
+
+            services.AddScoped<
+                ICommandHandlerWithResult<UploadCandidateDocumentCommand, CandidateDocumentResult>,
+                UploadCandidateDocumentCommandHandler
+            >();
+            services.AddScoped<
+                ICommandHandler<DeleteCandidateDocumentCommand>,
+                DeleteCandidateDocumentCommandHandler
+            >();
+            services.AddScoped<
+                IQueryHandlerWithResult<ListCandidateDocumentsQuery, IReadOnlyList<CandidateDocumentResult>>,
+                ListCandidateDocumentsQueryHandler
+            >();
+            services.AddScoped<
+                IQueryHandlerWithResult<DownloadCandidateDocumentQuery, CandidateDocumentDownload>,
+                DownloadCandidateDocumentQueryHandler
             >();
 
             return services;

@@ -6,6 +6,7 @@ using PortalApi.Security;
 using PortalApi.Realtime;
 using Application.CQRSInterfaces;
 using Application.Extensions;
+using Application.Interfaces;
 using Application.UseCases.Identity;
 using Domain.Identity;
 using Infrastructure.Extensions;
@@ -31,6 +32,7 @@ builder.Services.AddSingleton<EmployeeMapper>();
 builder.Services.AddSingleton<VacancyMapper>();
 builder.Services.AddSingleton<JobApplicationMapper>();
 builder.Services.AddSingleton<ChatMapper>();
+builder.Services.AddSingleton<CandidateDocumentMapper>();
 builder.Services.AddControllers();
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<IUserIdProvider, SessionUserIdProvider>();
@@ -127,9 +129,12 @@ WebApplication app = builder.Build();
 app.UseExceptionHandler( pipeline => pipeline.Run( async context =>
 {
     Exception? exception = context.Features.Get<IExceptionHandlerFeature>()?.Error;
-    int status = exception is WriteConflictException
-        ? StatusCodes.Status409Conflict
-        : StatusCodes.Status500InternalServerError;
+    int status = exception switch
+    {
+        WriteConflictException => StatusCodes.Status409Conflict,
+        FileStorageException => StatusCodes.Status503ServiceUnavailable,
+        _ => StatusCodes.Status500InternalServerError
+    };
     await Results.Problem( statusCode: status ).ExecuteAsync( context );
 } ) );
 

@@ -2,14 +2,22 @@ using Domain.Common;
 
 namespace Domain.Files
 {
-    public sealed class StoredFile : Entity<Guid>
+    public sealed class StoredFile : Entity<Guid>, ISoftDeletable
     {
+        public const int MaxOriginalNameLength = 255;
+
         public string StorageKey { get; private set; }
         public string OriginalName { get; private set; }
         public string MimeType { get; private set; }
         public long SizeBytes { get; private set; }
         public Guid UploadedByAccountId { get; private set; }
         public DateTime UploadedAt { get; private set; }
+        public DateTime? DeletedAt { get; private set; }
+
+        public void Archive( DateTime now )
+        {
+            DeletedAt ??= now;
+        }
 
         public static StoredFile Register(
             string storageKey,

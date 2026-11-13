@@ -8,6 +8,8 @@ services:
         condition: service_healthy
       mailpit:
         condition: service_started
+      minio:
+        condition: service_started
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_HTTP_PORTS: "8080"
@@ -16,6 +18,9 @@ services:
       JwtOptions__Secret: ${JwtOptions__Secret:-}
       DevelopmentAdmin__Email: ${DevelopmentAdmin__Email:-}
       DevelopmentAdmin__Password: ${DevelopmentAdmin__Password:-}
+      S3__Endpoint: http://minio:9000
+      S3__AccessKey: ${MINIO_ROOT_USER:-tlportal}
+      S3__SecretKey: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD}
       Mailpit__Host: mailpit
       Mailpit__ActivationUrl: http://localhost:8080/swagger/index.html
     ports:
@@ -43,5 +48,18 @@ services:
       - "127.0.0.1:1025:1025"
       - "127.0.0.1:8025:8025"
 
+  minio:
+    image: chainguard/minio@sha256:f74600a1a46330cdbda1ef760d17a96bd6e0f4a6f0a2c49792ca3ee7e4c6fa18
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-tlportal}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD}
+    volumes:
+      - minio-data:/data
+    ports:
+      - "127.0.0.1:9100:9000"
+      - "127.0.0.1:9101:9001"
+
 volumes:
   postgres-data:
+  minio-data:
