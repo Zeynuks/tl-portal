@@ -1,5 +1,6 @@
 using Application.CQRSInterfaces;
 using Application.Interfaces;
+using Application.UseCases.Files;
 using Application.UseCases.Identity;
 using Domain.Files;
 using Domain.Identity;
@@ -29,12 +30,13 @@ namespace Application.UseCases.CandidateDocuments.Commands.UploadCandidateDocume
                 return OperationResult<CandidateDocumentResult>.Failure( OperationError.NotFound );
             }
 
-            DocumentUploadMetadata? metadata = await command.Upload.ReadMetadataAsync( command.CancellationToken );
+            FileUploadMetadata? metadata = await command.Upload.ReadMetadataAsync( command.CancellationToken );
             if ( metadata is null )
             {
                 return OperationResult<CandidateDocumentResult>.Failure( OperationError.Invalid );
             }
 
+            string? label = string.IsNullOrWhiteSpace( command.Label ) ? null : command.Label.Trim();
             string key = $"documents/{Guid.NewGuid():N}";
             await storage.UploadAsync( key, command.Upload.Content, metadata.ContentType, command.CancellationToken );
 
@@ -63,12 +65,12 @@ namespace Application.UseCases.CandidateDocuments.Commands.UploadCandidateDocume
                         command.ActorId,
                         clock.GetUtcNow().UtcDateTime
                     );
-                    CandidateDocument document = new( candidateId.Value, file.Id, metadata.Label );
+                    CandidateDocument document = new( candidateId.Value, file.Id, label );
                     documents.Add( file, document );
                     await unitOfWork.CommitAsync();
 
                     return OperationResult<CandidateDocumentResult>.Success(
-                        CandidateDocumentResult.From( file, metadata.Label )
+                        CandidateDocumentResult.From( file, label )
                     );
                 } );
             }

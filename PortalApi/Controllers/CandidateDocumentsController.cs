@@ -1,3 +1,4 @@
+using Application.UseCases.Files;
 using System.ComponentModel.DataAnnotations;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
@@ -41,7 +42,7 @@ namespace PortalApi.Controllers
         [HttpPost]
         [Authorize( Policy = nameof( PermissionName.CandidateDocumentManage ) )]
         [Consumes( "multipart/form-data" )]
-        [RequestSizeLimit( DocumentUpload.MaxBytes + 65536 )]
+        [RequestSizeLimit( FileUpload.MaxBytes + 65536 )]
         public async Task<ActionResult<CandidateDocumentDto>> Upload(
             [FromRoute] Guid? candidateId,
             [FromForm] UploadCandidateDocumentForm form,
@@ -50,8 +51,8 @@ namespace PortalApi.Controllers
         )
         {
             await using Stream stream = form.File.OpenReadStream();
-            DocumentUpload upload = new( stream, form.File.FileName, form.File.Length, form.Label );
-            UploadCandidateDocumentCommand command = new( candidateId, ActorId, upload, cancellationToken );
+            FileUpload upload = new( stream, form.File.FileName, form.File.Length );
+            UploadCandidateDocumentCommand command = new( candidateId, ActorId, upload, form.Label, cancellationToken );
             OperationResult<CandidateDocumentResult> result = await handler.HandleAsync( command );
 
             return result.Error is { } error
@@ -64,18 +65,18 @@ namespace PortalApi.Controllers
         public async Task<IActionResult> Download(
             [FromRoute] Guid? candidateId,
             Guid fileId,
-            [FromServices] IQueryHandlerWithResult<DownloadCandidateDocumentQuery, CandidateDocumentDownload> handler,
+            [FromServices] IQueryHandlerWithResult<DownloadCandidateDocumentQuery, FileDownload> handler,
             CancellationToken cancellationToken
         )
         {
             DownloadCandidateDocumentQuery query = new( candidateId, ActorId, fileId, cancellationToken );
-            OperationResult<CandidateDocumentDownload> result = await handler.HandleAsync( query );
+            OperationResult<FileDownload> result = await handler.HandleAsync( query );
             if ( result.Error is { } error )
             {
                 return this.ToProblem( error );
             }
 
-            CandidateDocumentDownload download = result.Value!;
+            FileDownload download = result.Value!;
             Response.Headers.XContentTypeOptions = "nosniff";
             Response.Headers.CacheControl = "no-store";
             Response.RegisterForDispose( download.Content );

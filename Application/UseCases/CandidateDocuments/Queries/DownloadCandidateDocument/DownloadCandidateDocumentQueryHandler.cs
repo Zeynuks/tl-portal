@@ -1,3 +1,4 @@
+using Application.UseCases.Files;
 using Application.CQRSInterfaces;
 using Application.Interfaces;
 using Application.UseCases.Identity;
@@ -10,9 +11,9 @@ namespace Application.UseCases.CandidateDocuments.Queries.DownloadCandidateDocum
         ICandidateDocumentRepository documents,
         IUserRepository users,
         IFileObjectStorage storage
-    ) : IQueryHandlerWithResult<DownloadCandidateDocumentQuery, CandidateDocumentDownload>
+    ) : IQueryHandlerWithResult<DownloadCandidateDocumentQuery, FileDownload>
     {
-        public async Task<OperationResult<CandidateDocumentDownload>> HandleAsync(
+        public async Task<OperationResult<FileDownload>> HandleAsync(
             DownloadCandidateDocumentQuery query )
         {
             bool isAdmin = await users.HasRoleAsync( query.ActorId, RoleName.Admin );
@@ -24,21 +25,21 @@ namespace Application.UseCases.CandidateDocuments.Queries.DownloadCandidateDocum
             );
             if ( candidateId is not { } id )
             {
-                return OperationResult<CandidateDocumentDownload>.Failure( OperationError.NotFound );
+                return OperationResult<FileDownload>.Failure( OperationError.NotFound );
             }
 
             StoredFile? file = await documents.GetFileAsync( id, query.FileId, includeArchived: false );
             if ( file is null )
             {
-                return OperationResult<CandidateDocumentDownload>.Failure( OperationError.NotFound );
+                return OperationResult<FileDownload>.Failure( OperationError.NotFound );
             }
 
             StoredFileContent? content = await storage.OpenAsync( file.StorageKey, query.CancellationToken );
 
             return content is null
-                ? OperationResult<CandidateDocumentDownload>.Failure( OperationError.NotFound )
-                : OperationResult<CandidateDocumentDownload>.Success(
-                    new CandidateDocumentDownload( file.OriginalName, file.MimeType, content )
+                ? OperationResult<FileDownload>.Failure( OperationError.NotFound )
+                : OperationResult<FileDownload>.Success(
+                    new FileDownload( file.OriginalName, file.MimeType, content )
                 );
         }
     }

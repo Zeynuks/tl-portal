@@ -1,13 +1,13 @@
 using System.Diagnostics.CodeAnalysis;
 using Domain.Files;
 
-namespace Application.UseCases.CandidateDocuments
+namespace Application.UseCases.Files
 {
-    public sealed record DocumentUpload( Stream Content, string OriginalName, long Length, string? Label )
+    public sealed record FileUpload( Stream Content, string OriginalName, long Length )
     {
         public const long MaxBytes = 10 * 1024 * 1024;
 
-        internal async Task<DocumentUploadMetadata?> ReadMetadataAsync( CancellationToken cancellationToken )
+        internal async Task<FileUploadMetadata?> ReadMetadataAsync( CancellationToken cancellationToken )
         {
             string name = Path.GetFileName( OriginalName.Replace( '\\', '/' ) ).Trim();
             if ( Length is < 5 or > MaxBytes ||
@@ -24,7 +24,7 @@ namespace Application.UseCases.CandidateDocuments
             Content.Position = 0;
 
             return TryGetMimeType( name, header, out string? mimeType )
-                ? new DocumentUploadMetadata( name, mimeType, string.IsNullOrWhiteSpace( Label ) ? null : Label.Trim() )
+                ? new FileUploadMetadata( name, mimeType )
                 : null;
         }
 
@@ -42,5 +42,5 @@ namespace Application.UseCases.CandidateDocuments
         }
     }
 
-    internal sealed record DocumentUploadMetadata( string Name, string ContentType, string? Label );
+    internal sealed record FileUploadMetadata( string Name, string ContentType );
 }

@@ -72,6 +72,7 @@ namespace Infrastructure.Extensions
             services.AddScoped<ICandidateMentorReadRepository, CandidateMentorReadRepository>();
             services.AddScoped<IChatThreadRepository, ChatThreadRepository>();
             services.AddScoped<IChatReadRepository, ChatReadRepository>();
+            services.AddScoped<IChatAttachmentRepository, ChatAttachmentRepository>();
             services.AddScoped<IIdentitySecrets, IdentitySecrets>();
             services.AddScoped<IInvitationSender, MailpitInvitationSender>();
             services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();

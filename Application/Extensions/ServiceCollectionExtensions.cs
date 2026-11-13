@@ -1,3 +1,6 @@
+using Application.UseCases.Files;
+using Application.UseCases.Chats.Commands.SendChatMessageWithAttachments;
+using Application.UseCases.Chats.Queries.DownloadChatAttachment;
 using Application.CQRSInterfaces;
 using Application.UseCases.Auth;
 using Application.UseCases.CandidateInvitations;
@@ -240,8 +243,18 @@ namespace Application.Extensions
                 ListCandidateDocumentsQueryHandler
             >();
             services.AddScoped<
-                IQueryHandlerWithResult<DownloadCandidateDocumentQuery, CandidateDocumentDownload>,
+                IQueryHandlerWithResult<DownloadCandidateDocumentQuery, FileDownload>,
                 DownloadCandidateDocumentQueryHandler
+            >();
+
+            services.AddScoped<ChatMessageWriter>();
+            services.AddScoped<
+                ICommandHandlerWithResult<SendChatMessageWithAttachmentsCommand, ChatMessageResult>,
+                SendChatMessageWithAttachmentsCommandHandler
+            >();
+            services.AddScoped<
+                IQueryHandlerWithResult<DownloadChatAttachmentQuery, FileDownload>,
+                DownloadChatAttachmentQueryHandler
             >();
 
             return services;

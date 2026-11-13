@@ -92,7 +92,13 @@ namespace Infrastructure.Repositories
                     message.Id,
                     message.AuthorAccountId,
                     message.Body,
-                    message.SentAt
+                    message.SentAt,
+                    (
+                        from attachment in message.Attachments
+                        join file in db.StoredFiles on attachment.FileId equals file.Id
+                        orderby file.UploadedAt, file.Id
+                        select new ChatAttachmentResult( file.Id, file.OriginalName, file.MimeType, file.SizeBytes )
+                    ).ToArray()
                 ) )
                 .ToArrayAsync();
             Array.Reverse( page );

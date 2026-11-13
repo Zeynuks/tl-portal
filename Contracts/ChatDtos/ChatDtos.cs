@@ -6,7 +6,15 @@ namespace Contracts.ChatDtos
 
     public sealed record MarkChatReadRequest( Guid ThroughMessageId );
 
-    public sealed record ChatMessageDto( Guid Id, Guid AuthorAccountId, string? Body, DateTime SentAt );
+    public sealed record ChatAttachmentDto( Guid Id, string Name, string ContentType, long SizeBytes );
+
+    public sealed record ChatMessageDto(
+        Guid Id,
+        Guid AuthorAccountId,
+        string? Body,
+        DateTime SentAt,
+        IReadOnlyList<ChatAttachmentDto> Attachments
+    );
 
     public sealed record ChatParticipantDto( Guid AccountId, string? FirstName, string? LastName );
 
