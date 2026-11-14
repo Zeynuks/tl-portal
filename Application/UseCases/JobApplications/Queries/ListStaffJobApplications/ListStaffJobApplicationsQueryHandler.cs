@@ -22,6 +22,7 @@ namespace Application.UseCases.JobApplications.Queries.ListStaffJobApplications
                 query.ActorId,
                 isAdmin,
                 query.VacancyId,
+                query.CandidateId,
                 query.StageId,
                 query.ActiveOnly,
                 query.Offset,

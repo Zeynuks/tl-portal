@@ -25,7 +25,9 @@ namespace Infrastructure.Foundation.Database.Seeding
             ( PermissionName.CandidateDocumentManage,
                 "Управление документами кандидата",
                 [ RoleName.Admin, RoleName.Recruiter, RoleName.Candidate ]
-            )
+            ),
+            ( PermissionName.CandidateCatalog, "Каталог кандидатов", [ RoleName.Admin, RoleName.Recruiter ] ),
+            ( PermissionName.OwnCandidateProfile, "Свой профиль кандидата", [ RoleName.Candidate ] )
         ];
 
         internal static void Seed( TlPortalDbContext context )

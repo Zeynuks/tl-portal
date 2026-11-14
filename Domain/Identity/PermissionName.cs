@@ -10,6 +10,8 @@ namespace Domain.Identity
         ApplicationView,
         OwnApplicationView,
         CandidateDocumentView,
-        CandidateDocumentManage
+        CandidateDocumentManage,
+        CandidateCatalog,
+        OwnCandidateProfile
     }
 }

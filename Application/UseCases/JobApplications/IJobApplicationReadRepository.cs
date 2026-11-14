@@ -6,6 +6,7 @@ namespace Application.UseCases.JobApplications
             Guid actorId,
             bool isAdmin,
             Guid? vacancyId,
+            Guid? candidateId,
             Guid? stageId,
             bool activeOnly,
             int offset,

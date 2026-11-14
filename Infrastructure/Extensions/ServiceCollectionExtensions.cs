@@ -59,6 +59,7 @@ namespace Infrastructure.Extensions
             services.AddScoped<IRefreshSessionRepository, RefreshSessionRepository>();
             services.AddScoped<ICandidateInvitationRepository, CandidateInvitationRepository>();
             services.AddScoped<ICandidateRepository, CandidateRepository>();
+            services.AddScoped<ICandidateReadRepository, CandidateReadRepository>();
             services.AddScoped<ICandidateDocumentRepository, CandidateDocumentRepository>();
             services.AddScoped<IDepartmentRepository, DepartmentRepository>();
             services.AddScoped<IDepartmentReadRepository, DepartmentReadRepository>();

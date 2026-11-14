@@ -11,6 +11,7 @@ namespace Infrastructure.Repositories
             Guid actorId,
             bool isAdmin,
             Guid? vacancyId,
+            Guid? candidateId,
             Guid? stageId,
             bool activeOnly,
             int offset,
@@ -22,6 +23,11 @@ namespace Infrastructure.Repositories
             if ( vacancyId is { } id )
             {
                 applications = applications.Where( application => application.VacancyId == id );
+            }
+
+            if ( candidateId is { } personId )
+            {
+                applications = applications.Where( application => application.CandidateId == personId );
             }
 
             if ( activeOnly )

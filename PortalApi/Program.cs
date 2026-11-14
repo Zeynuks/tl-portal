@@ -27,6 +27,7 @@ builder.Services.AddInfrastructure( builder.Configuration );
 builder.Services.AddApplication();
 builder.Services.AddSingleton<AuthMapper>();
 builder.Services.AddSingleton<CandidateInvitationMapper>();
+builder.Services.AddSingleton<CandidateMapper>();
 builder.Services.AddSingleton<DepartmentMapper>();
 builder.Services.AddSingleton<EmployeeMapper>();
 builder.Services.AddSingleton<VacancyMapper>();

@@ -7,6 +7,7 @@ using Application.UseCases.CandidateInvitations.Commands.ResendCandidateInvite;
 using Application.UseCases.CandidateInvitations.Commands.RevokeCandidateInvite;
 using Application.UseCases.CandidateInvitations;
 using PortalApi.Mappings;
+using Application.UseCases.CandidateInvitations.Commands.InviteExistingCandidate;
 using Contracts.CandidateInvitationDtos;
 using Domain.Identity;
 using Microsoft.AspNetCore.Authorization;
@@ -29,6 +30,20 @@ namespace PortalApi.Controllers
         )
         {
             CreateCandidateInviteCommand command = mapper.ToCommand( request, ActorId );
+            OperationResult<InvitationResult> result = await handler.HandleAsync( command );
+
+            return InvitationResponse( result, mapper );
+        }
+
+        [HttpPost( "~/api/candidates/{candidateId:guid}/invitations" )]
+        [EnableRateLimiting( "identity" )]
+        public async Task<ActionResult<CandidateInvitationDto>> InviteExisting(
+            Guid candidateId,
+            [FromServices] ICommandHandlerWithResult<InviteExistingCandidateCommand, InvitationResult> handler,
+            [FromServices] CandidateInvitationMapper mapper
+        )
+        {
+            InviteExistingCandidateCommand command = new( ActorId, candidateId );
             OperationResult<InvitationResult> result = await handler.HandleAsync( command );
 
             return InvitationResponse( result, mapper );

@@ -79,6 +79,7 @@ namespace PortalApi.Controllers
             [FromServices]
             IQueryHandlerWithResult<ListStaffJobApplicationsQuery, IReadOnlyList<StaffJobApplicationSummary>> handler,
             [FromQuery] Guid? vacancyId,
+            [FromQuery] Guid? candidateId,
             [FromQuery] Guid? stageId,
             [FromQuery] bool activeOnly = false,
             [FromQuery] int offset = 0,
@@ -88,6 +89,7 @@ namespace PortalApi.Controllers
             ListStaffJobApplicationsQuery query = new(
                 ActorId,
                 vacancyId,
+                candidateId,
                 stageId,
                 activeOnly,
                 offset,

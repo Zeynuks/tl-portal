@@ -7,6 +7,11 @@ namespace Infrastructure.Repositories
 {
     internal sealed class CandidateRepository( TlPortalDbContext db ) : ICandidateRepository
     {
+        public Task<Candidate?> GetByIdAsync( Guid id )
+        {
+            return db.Candidates.SingleOrDefaultAsync( candidate => candidate.Id == id );
+        }
+
         public Task<Candidate?> GetByAccountIdAsync( Guid accountId )
         {
             return db.Candidates.SingleOrDefaultAsync( candidate => candidate.AccountId == accountId );

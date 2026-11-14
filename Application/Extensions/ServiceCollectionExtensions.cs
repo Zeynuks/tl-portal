@@ -62,6 +62,13 @@ using Application.UseCases.CandidateDocuments.Commands.UploadCandidateDocument;
 using Application.UseCases.CandidateDocuments.Commands.DeleteCandidateDocument;
 using Application.UseCases.CandidateDocuments.Queries.ListCandidateDocuments;
 using Application.UseCases.CandidateDocuments.Queries.DownloadCandidateDocument;
+using Application.UseCases.Candidates;
+using Application.UseCases.Candidates.Commands.CreateCandidate;
+using Application.UseCases.Candidates.Commands.UpdateOwnCandidateProfile;
+using Application.UseCases.Candidates.Queries.ListCandidates;
+using Application.UseCases.Candidates.Queries.GetCandidate;
+using Application.UseCases.Candidates.Queries.GetOwnCandidateProfile;
+using Application.UseCases.CandidateInvitations.Commands.InviteExistingCandidate;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Application.Extensions
@@ -255,6 +262,31 @@ namespace Application.Extensions
             services.AddScoped<
                 IQueryHandlerWithResult<DownloadChatAttachmentQuery, FileDownload>,
                 DownloadChatAttachmentQueryHandler
+            >();
+
+            services.AddScoped<
+                ICommandHandlerWithResult<CreateCandidateCommand, CandidateResult>,
+                CreateCandidateCommandHandler
+            >();
+            services.AddScoped<
+                ICommandHandlerWithResult<UpdateOwnCandidateProfileCommand, CandidateResult>,
+                UpdateOwnCandidateProfileCommandHandler
+            >();
+            services.AddScoped<
+                IQueryHandlerWithResult<ListCandidatesQuery, IReadOnlyList<CandidateResult>>,
+                ListCandidatesQueryHandler
+            >();
+            services.AddScoped<
+                IQueryHandlerWithResult<GetCandidateQuery, CandidateResult>,
+                GetCandidateQueryHandler
+            >();
+            services.AddScoped<
+                IQueryHandlerWithResult<GetOwnCandidateProfileQuery, CandidateResult>,
+                GetOwnCandidateProfileQueryHandler
+            >();
+            services.AddScoped<
+                ICommandHandlerWithResult<InviteExistingCandidateCommand, InvitationResult>,
+                InviteExistingCandidateCommandHandler
             >();
 
             return services;

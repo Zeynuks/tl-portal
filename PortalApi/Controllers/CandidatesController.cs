@@ -1,0 +1,67 @@
+using Application.CQRSInterfaces;
+using Application.UseCases.Candidates;
+using Application.UseCases.Candidates.Commands.CreateCandidate;
+using Application.UseCases.Candidates.Queries.GetCandidate;
+using Application.UseCases.Candidates.Queries.ListCandidates;
+using Contracts.CandidateDtos;
+using Domain.Identity;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using PortalApi.Mappings;
+
+namespace PortalApi.Controllers
+{
+    [ApiController]
+    [Route( "api/candidates" )]
+    [Authorize( Policy = nameof( PermissionName.CandidateCatalog ) )]
+    public sealed class CandidatesController( CandidateMapper mapper ) : ControllerBase
+    {
+        [HttpGet]
+        public async Task<ActionResult<IReadOnlyList<CandidateDto>>> List(
+            [FromServices] IQueryHandlerWithResult<ListCandidatesQuery, IReadOnlyList<CandidateResult>> handler,
+            [FromQuery] string? email,
+            [FromQuery] int offset = 0,
+            [FromQuery] int limit = 50
+        )
+        {
+            ListCandidatesQuery query = new( email, offset, limit );
+            OperationResult<IReadOnlyList<CandidateResult>> result = await handler.HandleAsync( query );
+
+            return result.Error is { } error
+                ? this.ToProblem( error )
+                : Ok( result.Value!.Select( mapper.ToDto ).ToArray() );
+        }
+
+        [HttpGet( "{id:guid}" )]
+        public async Task<ActionResult<CandidateDto>> Get(
+            Guid id,
+            [FromServices] IQueryHandlerWithResult<GetCandidateQuery, CandidateResult> handler
+        )
+        {
+            OperationResult<CandidateResult> result = await handler.HandleAsync( new GetCandidateQuery( id ) );
+
+            return result.Error is { } error ? this.ToProblem( error ) : Ok( mapper.ToDto( result.Value! ) );
+        }
+
+        [HttpPost]
+        public async Task<ActionResult<CandidateDto>> Create(
+            CreateCandidateRequest request,
+            [FromServices] ICommandHandlerWithResult<CreateCandidateCommand, CandidateResult> handler
+        )
+        {
+            CreateCandidateCommand command = new( request.Email, mapper.ToDetails( request ) );
+            OperationResult<CandidateResult> result = await handler.HandleAsync( command );
+            if ( result.Error is { } error )
+            {
+                return this.ToProblem( error );
+            }
+
+            CandidateDto candidate = mapper.ToDto( result.Value! );
+
+            return CreatedAtAction( nameof( Get ), new
+            {
+                id = candidate.Id
+            }, candidate );
+        }
+    }
+}
