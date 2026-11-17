@@ -73,7 +73,7 @@ builder.Services.AddOptions<JwtBearerOptions>( JwtBearerDefaults.AuthenticationS
         {
             OnMessageReceived = context =>
             {
-                if ( context.Request.Path == ChatHub.Path &&
+                if ( context.Request.Path == ChatHub._path &&
                      !context.Request.Headers.ContainsKey( "Authorization" ) &&
                      context.Request.Query.TryGetValue( "access_token",
                          out Microsoft.Extensions.Primitives.StringValues token ) &&
@@ -161,5 +161,5 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
-app.MapHub<ChatHub>( ChatHub.Path, options => options.CloseOnAuthenticationExpiration = true );
+app.MapHub<ChatHub>( ChatHub._path, options => options.CloseOnAuthenticationExpiration = true );
 app.Run();

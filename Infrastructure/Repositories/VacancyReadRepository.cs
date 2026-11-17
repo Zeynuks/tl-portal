@@ -76,8 +76,8 @@ namespace Infrastructure.Repositories
             }
 
             return await ActiveEmployees.WithRole( db, RoleName.Recruiter )
-                .Where( employee => vacancy.Any( item =>
-                    !item.Recruiters.Any( recruiter => recruiter.EmployeeId == employee.Id ) ) )
+                .Where( employee =>
+                    vacancy.Any( item => item.Recruiters.All( recruiter => recruiter.EmployeeId != employee.Id ) ) )
                 .OrderBy( employee => EF.Property<string>( employee, "LastName" ) )
                 .ThenBy( employee => EF.Property<string>( employee, "FirstName" ) )
                 .ThenBy( employee => employee.Id )

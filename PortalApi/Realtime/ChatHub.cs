@@ -12,6 +12,6 @@ namespace PortalApi.Realtime
     [Authorize]
     public sealed class ChatHub : Hub<IChatClient>
     {
-        internal const string Path = "/hubs/chat";
+        internal const string _path = "/hubs/chat";
     }
 }

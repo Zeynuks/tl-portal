@@ -15,7 +15,7 @@ namespace PortalApi.Controllers
     [ResponseCache( NoStore = true, Location = ResponseCacheLocation.None )]
     public sealed class AuthController( IWebHostEnvironment environment ) : ControllerBase
     {
-        private const string RefreshCookie = "tlportal.refresh";
+        private const string _refreshCookie = "tlportal.refresh";
 
         [HttpPost( "login" )]
         [EnableRateLimiting( "identity" )]
@@ -42,7 +42,7 @@ namespace PortalApi.Controllers
                 return this.ToProblem( OperationError.Forbidden );
             }
 
-            if ( !Request.Cookies.TryGetValue( RefreshCookie, out string? token ) )
+            if ( !Request.Cookies.TryGetValue( _refreshCookie, out string? token ) )
             {
                 return this.ToProblem( OperationError.Unauthorized );
             }
@@ -60,12 +60,12 @@ namespace PortalApi.Controllers
                 return this.ToProblem( OperationError.Forbidden );
             }
 
-            if ( Request.Cookies.TryGetValue( RefreshCookie, out string? token ) )
+            if ( Request.Cookies.TryGetValue( _refreshCookie, out string? token ) )
             {
                 await handler.HandleAsync( new LogoutCommand( token ) );
             }
 
-            Response.Cookies.Delete( RefreshCookie, CookieOptions() );
+            Response.Cookies.Delete( _refreshCookie, CookieOptions() );
 
             return NoContent();
         }
@@ -80,7 +80,7 @@ namespace PortalApi.Controllers
             SessionResult session = result.Value!;
             CookieOptions options = CookieOptions();
             options.Expires = new DateTimeOffset( session.RefreshExpiresAt );
-            Response.Cookies.Append( RefreshCookie, session.RefreshToken, options );
+            Response.Cookies.Append( _refreshCookie, session.RefreshToken, options );
 
             return Ok( mapper.ToDto( session ) );
         }

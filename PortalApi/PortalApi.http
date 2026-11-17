@@ -1,4 +1,0 @@
-@PortalApi_HostAddress = https://localhost:7049
-
-GET {{PortalApi_HostAddress}}/swagger/v1/swagger.json
-Accept: application/json

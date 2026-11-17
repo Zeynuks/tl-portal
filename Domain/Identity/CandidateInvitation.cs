@@ -4,7 +4,7 @@ namespace Domain.Identity
 {
     public sealed class CandidateInvitation : Entity<Guid>
     {
-        private const int MaximumAttempts = 5;
+        private const int _maximumAttempts = 5;
 
         public Guid AccountId { get; private set; }
         public Guid IssuedByAccountId { get; private set; }
@@ -56,7 +56,7 @@ namespace Domain.Identity
 
         public bool IsUsable( DateTime now )
         {
-            return AcceptedAt is null && RevokedAt is null && now < ExpiresAt && FailedAttempts < MaximumAttempts;
+            return AcceptedAt is null && RevokedAt is null && now < ExpiresAt && FailedAttempts < _maximumAttempts;
         }
 
         public void RecordFailedAttempt( DateTime now )
