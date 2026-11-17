@@ -8,9 +8,9 @@ using Domain.Recruitment;
 namespace Application.UseCases.CandidateInvitations.Commands.CreateCandidateInvite
 {
     internal sealed class CreateCandidateInviteCommandHandler(
-        IUserRepository users,
-        IRoleRepository roles,
-        ICandidateRepository candidates,
+        IUserRepository userRepository,
+        IRoleRepository roleRepository,
+        ICandidateRepository candidateRepository,
         InvitationIssuer issuer,
         IUnitOfWork unitOfWork,
         TimeProvider clock
@@ -27,15 +27,15 @@ namespace Application.UseCases.CandidateInvitations.Commands.CreateCandidateInvi
 
             OperationResult<Delivery> result = await unitOfWork.InTransactionAsync( async () =>
             {
-                if ( await users.EmailExistsAsync( address ) )
+                if ( await userRepository.EmailExistsAsync( address ) )
                 {
                     return OperationResult<Delivery>.Failure( OperationError.Conflict );
                 }
 
                 User account = User.Create( address );
-                account.AssignRole( await roles.GetRoleIdAsync( RoleName.Candidate ) );
-                users.Add( account );
-                candidates.Add( Candidate.Create( account.Id, name, null, null, null ) );
+                account.AssignRole( await roleRepository.GetRoleIdAsync( RoleName.Candidate ) );
+                userRepository.Add( account );
+                candidateRepository.Add( Candidate.Create( account.Id, name, null, null, null ) );
                 Delivery delivery = issuer.Issue( account, command.ActorId, clock.GetUtcNow().UtcDateTime );
                 await unitOfWork.CommitAsync();
 

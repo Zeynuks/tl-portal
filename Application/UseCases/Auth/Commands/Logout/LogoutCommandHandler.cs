@@ -6,7 +6,7 @@ using Domain.Identity;
 namespace Application.UseCases.Auth.Commands.Logout
 {
     internal sealed class LogoutCommandHandler(
-        IRefreshSessionRepository sessions,
+        IRefreshSessionRepository refreshSessionRepository,
         IIdentitySecrets secrets,
         IUnitOfWork unitOfWork,
         TimeProvider clock
@@ -17,7 +17,8 @@ namespace Application.UseCases.Auth.Commands.Logout
         {
             return unitOfWork.InTransactionAsync( async () =>
             {
-                RefreshSession? session = await sessions.GetByTokenHashAsync( secrets.HashToken( command.Token ) );
+                RefreshSession? session =
+                    await refreshSessionRepository.GetByTokenHashAsync( secrets.HashToken( command.Token ) );
                 if ( session is not null )
                 {
                     session.Revoke( clock.GetUtcNow().UtcDateTime );

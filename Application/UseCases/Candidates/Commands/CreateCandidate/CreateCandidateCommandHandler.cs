@@ -7,9 +7,9 @@ using Domain.Recruitment;
 namespace Application.UseCases.Candidates.Commands.CreateCandidate
 {
     internal sealed class CreateCandidateCommandHandler(
-        ICandidateRepository candidates,
-        IUserRepository users,
-        IRoleRepository roles,
+        ICandidateRepository candidateRepository,
+        IUserRepository userRepository,
+        IRoleRepository roleRepository,
         IUnitOfWork unitOfWork
     )
         : ICommandHandlerWithResult<CreateCandidateCommand, CandidateResult>
@@ -24,13 +24,13 @@ namespace Application.UseCases.Candidates.Commands.CreateCandidate
 
             return unitOfWork.InTransactionAsync( async () =>
             {
-                if ( await users.EmailExistsAsync( email ) )
+                if ( await userRepository.EmailExistsAsync( email ) )
                 {
                     return OperationResult<CandidateResult>.Failure( OperationError.Conflict );
                 }
 
                 User account = User.Create( email );
-                account.AssignRole( await roles.GetRoleIdAsync( RoleName.Candidate ) );
+                account.AssignRole( await roleRepository.GetRoleIdAsync( RoleName.Candidate ) );
                 Candidate candidate = Candidate.Create(
                     account.Id,
                     name,
@@ -38,8 +38,8 @@ namespace Application.UseCases.Candidates.Commands.CreateCandidate
                     command.Details.NormalizedProfileUrl,
                     null
                 );
-                users.Add( account );
-                candidates.Add( candidate );
+                userRepository.Add( account );
+                candidateRepository.Add( candidate );
                 await unitOfWork.CommitAsync();
 
                 return OperationResult<CandidateResult>.Success( CandidateResult.From( candidate, account ) );

@@ -5,8 +5,9 @@ using Domain.Identity;
 namespace Application.UseCases.JobApplications.Queries.ListStaffJobApplications
 {
     internal sealed class ListStaffJobApplicationsQueryHandler(
-        IJobApplicationReadRepository applications,
-        IUserRepository users )
+        IJobApplicationReadRepository jobApplicationReadRepository,
+        IUserRepository userRepository
+    )
         : IQueryHandlerWithResult<ListStaffJobApplicationsQuery, IReadOnlyList<StaffJobApplicationSummary>>
     {
         public async Task<OperationResult<IReadOnlyList<StaffJobApplicationSummary>>> HandleAsync(
@@ -17,8 +18,8 @@ namespace Application.UseCases.JobApplications.Queries.ListStaffJobApplications
                 return OperationResult<IReadOnlyList<StaffJobApplicationSummary>>.Failure( OperationError.Invalid );
             }
 
-            bool isAdmin = await users.HasRoleAsync( query.ActorId, RoleName.Admin );
-            IReadOnlyList<StaffJobApplicationSummary> list = await applications.ListStaffAsync(
+            bool isAdmin = await userRepository.HasRoleAsync( query.ActorId, RoleName.Admin );
+            IReadOnlyList<StaffJobApplicationSummary> list = await jobApplicationReadRepository.ListStaffAsync(
                 query.ActorId,
                 isAdmin,
                 query.VacancyId,

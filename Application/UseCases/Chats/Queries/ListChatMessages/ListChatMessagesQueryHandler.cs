@@ -2,7 +2,9 @@ using Application.CQRSInterfaces;
 
 namespace Application.UseCases.Chats.Queries.ListChatMessages
 {
-    internal sealed class ListChatMessagesQueryHandler( IChatReadRepository chats ) : IQueryHandlerWithResult<ListChatMessagesQuery, IReadOnlyList<ChatMessageResult>>
+    internal sealed class ListChatMessagesQueryHandler(
+        IChatReadRepository chatReadRepository
+    ) : IQueryHandlerWithResult<ListChatMessagesQuery, IReadOnlyList<ChatMessageResult>>
     {
         public async Task<OperationResult<IReadOnlyList<ChatMessageResult>>> HandleAsync( ListChatMessagesQuery query )
         {
@@ -11,17 +13,18 @@ namespace Application.UseCases.Chats.Queries.ListChatMessages
                 return OperationResult<IReadOnlyList<ChatMessageResult>>.Failure( OperationError.Invalid );
             }
 
-            if ( !await chats.IsParticipantAsync( query.ApplicationId, query.ActorId ) )
+            if ( !await chatReadRepository.IsParticipantAsync( query.ApplicationId, query.ActorId ) )
             {
                 return OperationResult<IReadOnlyList<ChatMessageResult>>.Failure( OperationError.NotFound );
             }
 
-            if ( query.BeforeMessageId is { } id && !await chats.ContainsMessageAsync( query.ApplicationId, id ) )
+            if ( query.BeforeMessageId is { } id &&
+                 !await chatReadRepository.ContainsMessageAsync( query.ApplicationId, id ) )
             {
                 return OperationResult<IReadOnlyList<ChatMessageResult>>.Failure( OperationError.Invalid );
             }
 
-            IReadOnlyList<ChatMessageResult> page = await chats.ListMessagesAsync(
+            IReadOnlyList<ChatMessageResult> page = await chatReadRepository.ListMessagesAsync(
                 query.ApplicationId,
                 query.ActorId,
                 query.BeforeMessageId,

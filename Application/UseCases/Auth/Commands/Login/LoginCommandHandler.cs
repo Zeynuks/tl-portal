@@ -6,7 +6,7 @@ using Domain.Identity;
 namespace Application.UseCases.Auth.Commands.Login
 {
     internal sealed class LoginCommandHandler(
-        IUserRepository users,
+        IUserRepository userRepository,
         IIdentitySecrets secrets,
         SessionIssuer issuer,
         IUnitOfWork unitOfWork,
@@ -23,7 +23,7 @@ namespace Application.UseCases.Auth.Commands.Login
 
             return unitOfWork.InTransactionAsync( async () =>
             {
-                User? user = await users.GetByEmailAsync( address );
+                User? user = await userRepository.GetByEmailAsync( address );
                 if ( user?.Status != UserStatus.Active || !secrets.VerifyPassword( user, command.Password ) )
                 {
                     return OperationResult<SessionResult>.Failure( OperationError.Unauthorized );

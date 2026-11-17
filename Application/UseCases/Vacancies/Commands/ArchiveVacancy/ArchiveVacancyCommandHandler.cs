@@ -6,8 +6,8 @@ using Domain.Recruitment;
 namespace Application.UseCases.Vacancies.Commands.ArchiveVacancy
 {
     internal sealed class ArchiveVacancyCommandHandler(
-        IVacancyRepository vacancies,
-        IUserRepository users,
+        IVacancyRepository vacancyRepository,
+        IUserRepository userRepository,
         IUnitOfWork unitOfWork,
         TimeProvider clock
     ) : ICommandHandler<ArchiveVacancyCommand>
@@ -16,14 +16,14 @@ namespace Application.UseCases.Vacancies.Commands.ArchiveVacancy
         {
             return unitOfWork.InTransactionAsync( async () =>
             {
-                bool isAdmin = await users.HasRoleAsync( command.ActorId, RoleName.Admin );
-                Vacancy? vacancy = await vacancies.GetByIdAsync( command.VacancyId, command.ActorId, isAdmin );
+                bool isAdmin = await userRepository.HasRoleAsync( command.ActorId, RoleName.Admin );
+                Vacancy? vacancy = await vacancyRepository.GetByIdAsync( command.VacancyId, command.ActorId, isAdmin );
                 if ( vacancy is null )
                 {
                     return OperationResult.Failure( OperationError.NotFound );
                 }
 
-                bool hasActiveApplications = await vacancies.HasActiveApplicationsAsync( vacancy.Id );
+                bool hasActiveApplications = await vacancyRepository.HasActiveApplicationsAsync( vacancy.Id );
                 if ( vacancy.Archive( hasActiveApplications, clock.GetUtcNow().UtcDateTime ).IsFailure )
                 {
                     return OperationResult.Failure( OperationError.Conflict );

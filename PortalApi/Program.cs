@@ -86,14 +86,18 @@ builder.Services.AddOptions<JwtBearerOptions>( JwtBearerDefaults.AuthenticationS
             },
             OnTokenValidated = async context =>
             {
-                IRefreshSessionRepository sessions =
+                IRefreshSessionRepository refreshSessionRepository =
                     context.HttpContext.RequestServices.GetRequiredService<IRefreshSessionRepository>();
                 TimeProvider clock = context.HttpContext.RequestServices.GetRequiredService<TimeProvider>();
                 if ( !Guid.TryParse( context.Principal?.FindFirstValue( JwtRegisteredClaimNames.Sub ),
                          out Guid accountId ) ||
                      !Guid.TryParse( context.Principal?.FindFirstValue( JwtRegisteredClaimNames.Sid ),
                          out Guid sessionId ) ||
-                     !await sessions.HasActiveSessionAsync( accountId, sessionId, clock.GetUtcNow().UtcDateTime ) )
+                     !await refreshSessionRepository.HasActiveSessionAsync(
+                         accountId,
+                         sessionId,
+                         clock.GetUtcNow().UtcDateTime
+                     ) )
                 {
                     context.Fail( "Inactive session." );
                 }

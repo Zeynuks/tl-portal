@@ -9,10 +9,10 @@ using Domain.Organization;
 namespace Application.UseCases.Employees.Commands.CreateEmployee
 {
     internal sealed class CreateEmployeeCommandHandler(
-        IEmployeeRepository employees,
-        IUserRepository users,
-        IRoleRepository roles,
-        IDepartmentRepository departments,
+        IEmployeeRepository employeeRepository,
+        IUserRepository userRepository,
+        IRoleRepository roleRepository,
+        IDepartmentRepository departmentRepository,
         IIdentitySecrets secrets,
         IUnitOfWork unitOfWork,
         TimeProvider clock
@@ -31,24 +31,24 @@ namespace Application.UseCases.Employees.Commands.CreateEmployee
 
             return unitOfWork.InTransactionAsync( async () =>
             {
-                if ( await departments.GetByIdAsync( command.DepartmentId ) is null )
+                if ( await departmentRepository.GetByIdAsync( command.DepartmentId ) is null )
                 {
                     return OperationResult<EmployeeResult>.Failure( OperationError.Invalid );
                 }
 
-                if ( await users.EmailExistsAsync( email ) )
+                if ( await userRepository.EmailExistsAsync( email ) )
                 {
                     return OperationResult<EmployeeResult>.Failure( OperationError.Conflict );
                 }
 
-                IReadOnlyDictionary<RoleName, Guid> roleIds = await roles.GetRolesAsync();
+                IReadOnlyDictionary<RoleName, Guid> roleIds = await roleRepository.GetRolesAsync();
                 User account = User.Create( email );
                 EmployeeRoles.Apply( account, requestedRoles, roleIds );
                 account.Activate( secrets.HashPassword( account, password ), clock.GetUtcNow().UtcDateTime );
                 EmployeeProfile profile =
                     EmployeeProfile.Create( account.Id, command.DepartmentId, name, command.Phone, null );
-                users.Add( account );
-                employees.Add( profile );
+                userRepository.Add( account );
+                employeeRepository.Add( profile );
                 await unitOfWork.CommitAsync();
 
                 return OperationResult<EmployeeResult>.Success( EmployeeResult.From( profile, account, roleIds ) );

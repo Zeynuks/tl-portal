@@ -7,7 +7,7 @@ namespace Application.UseCases.CandidateInvitations
     internal sealed record Delivery( string Email, string Token, string Code, InvitationResult Invitation );
 
     internal sealed class InvitationIssuer(
-        ICandidateInvitationRepository invitations,
+        ICandidateInvitationRepository candidateInvitationRepository,
         IIdentitySecrets secrets,
         IInvitationSender sender
     )
@@ -23,7 +23,7 @@ namespace Application.UseCases.CandidateInvitations
                 secrets.HashCode( token, code ),
                 now
             );
-            invitations.Add( invitation );
+            candidateInvitationRepository.Add( invitation );
 
             return new Delivery(
                 account.Email.Value,

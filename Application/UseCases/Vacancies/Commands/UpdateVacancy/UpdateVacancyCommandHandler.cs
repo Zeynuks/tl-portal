@@ -7,9 +7,9 @@ using Domain.Recruitment;
 namespace Application.UseCases.Vacancies.Commands.UpdateVacancy
 {
     internal sealed class UpdateVacancyCommandHandler(
-        IVacancyRepository vacancies,
-        IDepartmentRepository departments,
-        IUserRepository users,
+        IVacancyRepository vacancyRepository,
+        IDepartmentRepository departmentRepository,
+        IUserRepository userRepository,
         IUnitOfWork unitOfWork
     )
         : ICommandHandlerWithResult<UpdateVacancyCommand, VacancyResult>
@@ -24,15 +24,17 @@ namespace Application.UseCases.Vacancies.Commands.UpdateVacancy
 
             return unitOfWork.InTransactionAsync( async () =>
             {
-                bool isAdmin = await users.HasRoleAsync( command.ActorId, RoleName.Admin );
-                Vacancy? vacancy = await vacancies.GetByIdAsync( command.Id, command.ActorId, isAdmin );
+                bool isAdmin = await userRepository.HasRoleAsync( command.ActorId, RoleName.Admin );
+                Vacancy? vacancy = await vacancyRepository.GetByIdAsync( command.Id, command.ActorId, isAdmin );
                 if ( vacancy is null )
                 {
                     return OperationResult<VacancyResult>.Failure( OperationError.NotFound );
                 }
 
-                if ( !await departments.CanManageDepartmentAsync( details.HiringManagerEmployeeId,
-                        details.DepartmentId ) )
+                if ( !await departmentRepository.CanManageDepartmentAsync(
+                         details.HiringManagerEmployeeId,
+                         details.DepartmentId
+                     ) )
                 {
                     return OperationResult<VacancyResult>.Failure( OperationError.Invalid );
                 }

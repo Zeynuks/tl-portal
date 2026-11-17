@@ -6,8 +6,8 @@ using Domain.Identity;
 namespace Application.UseCases.CandidateInvitations.Commands.ActivateCandidate
 {
     internal sealed class ActivateCandidateCommandHandler(
-        ICandidateInvitationRepository invitations,
-        IUserRepository users,
+        ICandidateInvitationRepository candidateInvitationRepository,
+        IUserRepository userRepository,
         IIdentitySecrets secrets,
         IUnitOfWork unitOfWork,
         TimeProvider clock
@@ -25,7 +25,7 @@ namespace Application.UseCases.CandidateInvitations.Commands.ActivateCandidate
             {
                 DateTime now = clock.GetUtcNow().UtcDateTime;
                 CandidateInvitation? invitation =
-                    await invitations.GetByTokenHashAsync( secrets.HashToken( command.Token ) );
+                    await candidateInvitationRepository.GetByTokenHashAsync( secrets.HashToken( command.Token ) );
                 if ( invitation is null || !invitation.IsUsable( now ) )
                 {
                     return OperationResult.Failure( OperationError.Invalid );
@@ -39,7 +39,7 @@ namespace Application.UseCases.CandidateInvitations.Commands.ActivateCandidate
                     return OperationResult.Failure( OperationError.Invalid );
                 }
 
-                User? account = await users.GetByIdAsync( invitation.AccountId );
+                User? account = await userRepository.GetByIdAsync( invitation.AccountId );
                 if ( account is null ||
                      !account.Activate( secrets.HashPassword( account, validPassword ), now ).IsSuccess )
                 {

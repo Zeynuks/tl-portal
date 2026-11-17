@@ -7,8 +7,8 @@ using Domain.Recruitment;
 namespace Application.UseCases.JobApplications.Commands.MoveJobApplication
 {
     internal sealed class MoveJobApplicationCommandHandler(
-        IJobApplicationRepository applications,
-        IUserRepository users,
+        IJobApplicationRepository jobApplicationRepository,
+        IUserRepository userRepository,
         IUnitOfWork unitOfWork,
         TimeProvider clock
     )
@@ -23,15 +23,16 @@ namespace Application.UseCases.JobApplications.Commands.MoveJobApplication
 
             return unitOfWork.InTransactionAsync( async () =>
             {
-                bool isAdmin = await users.HasRoleAsync( command.ActorId, RoleName.Admin );
+                bool isAdmin = await userRepository.HasRoleAsync( command.ActorId, RoleName.Admin );
                 JobApplication? application =
-                    await applications.GetForUpdateAsync( command.Id, command.ActorId, isAdmin );
+                    await jobApplicationRepository.GetForUpdateAsync( command.Id, command.ActorId, isAdmin );
                 if ( application is null )
                 {
                     return OperationResult.Failure( OperationError.NotFound );
                 }
 
-                PipelineStage? stage = await applications.GetStageAsync( application.VacancyId, command.StageId );
+                PipelineStage? stage =
+                    await jobApplicationRepository.GetStageAsync( application.VacancyId, command.StageId );
                 if ( stage is null )
                 {
                     return OperationResult.Failure( OperationError.Invalid );

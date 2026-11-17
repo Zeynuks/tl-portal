@@ -4,7 +4,7 @@ using Domain.Organization;
 namespace Application.UseCases.Departments.Commands.ArchiveDepartment
 {
     internal sealed class ArchiveDepartmentCommandHandler(
-        IDepartmentRepository repository,
+        IDepartmentRepository departmentRepository,
         IUnitOfWork unitOfWork,
         TimeProvider timeProvider )
         : ICommandHandler<ArchiveDepartmentCommand>
@@ -13,13 +13,13 @@ namespace Application.UseCases.Departments.Commands.ArchiveDepartment
         {
             return unitOfWork.InTransactionAsync( async () =>
             {
-                Department? department = await repository.GetByIdAsync( command.Id );
+                Department? department = await departmentRepository.GetByIdAsync( command.Id );
                 if ( department is null )
                 {
                     return OperationResult.Failure( OperationError.NotFound );
                 }
 
-                bool hasEmployeesOrVacancies = await repository.HasEmployeesOrVacanciesAsync( department.Id );
+                bool hasEmployeesOrVacancies = await departmentRepository.HasEmployeesOrVacanciesAsync( department.Id );
                 if ( department.Archive( hasEmployeesOrVacancies, timeProvider.GetUtcNow().UtcDateTime ).IsFailure )
                 {
                     return OperationResult.Failure( OperationError.Conflict );

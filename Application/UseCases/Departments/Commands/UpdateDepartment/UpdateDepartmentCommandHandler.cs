@@ -3,7 +3,10 @@ using Domain.Organization;
 
 namespace Application.UseCases.Departments.Commands.UpdateDepartment
 {
-    internal sealed class UpdateDepartmentCommandHandler( IDepartmentRepository repository, IUnitOfWork unitOfWork )
+    internal sealed class UpdateDepartmentCommandHandler(
+        IDepartmentRepository departmentRepository,
+        IUnitOfWork unitOfWork
+    )
         : ICommandHandlerWithResult<UpdateDepartmentCommand, DepartmentResult>
     {
         public Task<OperationResult<DepartmentResult>> HandleAsync( UpdateDepartmentCommand command )
@@ -15,14 +18,14 @@ namespace Application.UseCases.Departments.Commands.UpdateDepartment
 
             return unitOfWork.InTransactionAsync( async () =>
             {
-                Department? department = await repository.GetByIdAsync( command.Id );
+                Department? department = await departmentRepository.GetByIdAsync( command.Id );
                 if ( department is null )
                 {
                     return OperationResult<DepartmentResult>.Failure( OperationError.NotFound );
                 }
 
                 if ( command.ManagerEmployeeId is Guid employeeId &&
-                     !await repository.CanManageDepartmentAsync( employeeId, department.Id ) )
+                     !await departmentRepository.CanManageDepartmentAsync( employeeId, department.Id ) )
                 {
                     return OperationResult<DepartmentResult>.Failure( OperationError.Invalid );
                 }

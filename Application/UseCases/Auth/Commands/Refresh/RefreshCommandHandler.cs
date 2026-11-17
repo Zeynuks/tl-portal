@@ -6,8 +6,8 @@ using Domain.Identity;
 namespace Application.UseCases.Auth.Commands.Refresh
 {
     internal sealed class RefreshCommandHandler(
-        IUserRepository users,
-        IRefreshSessionRepository sessions,
+        IUserRepository userRepository,
+        IRefreshSessionRepository refreshSessionRepository,
         IIdentitySecrets secrets,
         SessionIssuer issuer,
         IUnitOfWork unitOfWork,
@@ -19,14 +19,15 @@ namespace Application.UseCases.Auth.Commands.Refresh
         {
             return unitOfWork.InTransactionAsync( async () =>
             {
-                RefreshSession? session = await sessions.GetByTokenHashAsync( secrets.HashToken( command.Token ) );
+                RefreshSession? session =
+                    await refreshSessionRepository.GetByTokenHashAsync( secrets.HashToken( command.Token ) );
                 DateTime now = clock.GetUtcNow().UtcDateTime;
                 if ( session is null || !session.IsActive( now ) )
                 {
                     return OperationResult<SessionResult>.Failure( OperationError.Unauthorized );
                 }
 
-                User? user = await users.GetByIdAsync( session.AccountId );
+                User? user = await userRepository.GetByIdAsync( session.AccountId );
                 if ( user?.Status != UserStatus.Active )
                 {
                     return OperationResult<SessionResult>.Failure( OperationError.Unauthorized );

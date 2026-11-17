@@ -7,8 +7,8 @@ using Domain.Recruitment;
 namespace Application.UseCases.Vacancies.Commands.AddPipelineStage
 {
     internal sealed class AddPipelineStageCommandHandler(
-        IVacancyRepository vacancies,
-        IUserRepository users,
+        IVacancyRepository vacancyRepository,
+        IUserRepository userRepository,
         IUnitOfWork unitOfWork
     )
         : ICommandHandlerWithResult<AddPipelineStageCommand, PipelineStageResult>
@@ -17,8 +17,8 @@ namespace Application.UseCases.Vacancies.Commands.AddPipelineStage
         {
             return unitOfWork.InTransactionAsync( async () =>
             {
-                bool isAdmin = await users.HasRoleAsync( command.ActorId, RoleName.Admin );
-                Vacancy? vacancy = await vacancies.GetByIdAsync( command.VacancyId, command.ActorId, isAdmin );
+                bool isAdmin = await userRepository.HasRoleAsync( command.ActorId, RoleName.Admin );
+                Vacancy? vacancy = await vacancyRepository.GetByIdAsync( command.VacancyId, command.ActorId, isAdmin );
                 if ( vacancy is null )
                 {
                     return OperationResult<PipelineStageResult>.Failure( OperationError.NotFound );

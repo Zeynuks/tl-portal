@@ -2,30 +2,58 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Contracts.CandidateDtos
 {
-    public sealed record CreateCandidateRequest(
-        [Required][EmailAddress][StringLength( 254 )]
-        string Email,
-        [Required][StringLength( 120 )] string FirstName,
-        [Required][StringLength( 120 )] string LastName,
-        string? Phone,
-        string? HhProfileUrl
-    );
+    public sealed class CreateCandidateRequest
+    {
+        [Required]
+        [EmailAddress]
+        [StringLength( 254 )]
+        public string Email { get; init; } = null!;
 
-    public sealed record UpdateCandidateProfileRequest(
-        [Required][StringLength( 120 )] string FirstName,
-        [Required][StringLength( 120 )] string LastName,
-        string? Phone,
-        string? HhProfileUrl
-    );
+        [Required]
+        [StringLength( 120 )]
+        public string FirstName { get; init; } = null!;
 
-    public sealed record CandidateDto(
-        Guid Id,
-        string Email,
-        string FirstName,
-        string LastName,
-        string? Phone,
-        string? HhProfileUrl,
-        Guid? AvatarFileId,
-        string Status
-    );
+        [Required]
+        [StringLength( 120 )]
+        public string LastName { get; init; } = null!;
+
+        public string? Phone { get; init; }
+        public string? HhProfileUrl { get; init; }
+    }
+
+    public sealed class UpdateCandidateProfileRequest
+    {
+        [Required]
+        [StringLength( 120 )]
+        public string FirstName { get; init; } = null!;
+
+        [Required]
+        [StringLength( 120 )]
+        public string LastName { get; init; } = null!;
+
+        public string? Phone { get; init; }
+        public string? HhProfileUrl { get; init; }
+    }
+
+    public sealed class CandidateDto
+    {
+        [Required]
+        public Guid Id { get; init; }
+
+        [Required]
+        public string Email { get; init; } = null!;
+
+        [Required]
+        public string FirstName { get; init; } = null!;
+
+        [Required]
+        public string LastName { get; init; } = null!;
+
+        public string? Phone { get; init; }
+        public string? HhProfileUrl { get; init; }
+        public Guid? AvatarFileId { get; init; }
+
+        [Required]
+        public string Status { get; init; } = null!;
+    }
 }

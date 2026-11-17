@@ -6,8 +6,8 @@ using Domain.Recruitment;
 namespace Application.UseCases.Vacancies.Commands.AssignVacancyRecruiter
 {
     internal sealed class AssignVacancyRecruiterCommandHandler(
-        IVacancyRepository vacancies,
-        IUserRepository users,
+        IVacancyRepository vacancyRepository,
+        IUserRepository userRepository,
         IUnitOfWork unitOfWork
     ) : ICommandHandler<AssignVacancyRecruiterCommand>
     {
@@ -15,14 +15,14 @@ namespace Application.UseCases.Vacancies.Commands.AssignVacancyRecruiter
         {
             return unitOfWork.InTransactionAsync( async () =>
             {
-                bool isAdmin = await users.HasRoleAsync( command.ActorId, RoleName.Admin );
-                Vacancy? vacancy = await vacancies.GetByIdAsync( command.VacancyId, command.ActorId, isAdmin );
+                bool isAdmin = await userRepository.HasRoleAsync( command.ActorId, RoleName.Admin );
+                Vacancy? vacancy = await vacancyRepository.GetByIdAsync( command.VacancyId, command.ActorId, isAdmin );
                 if ( vacancy is null )
                 {
                     return OperationResult.Failure( OperationError.NotFound );
                 }
 
-                if ( !await vacancies.IsActiveRecruiterAsync( command.EmployeeId ) ||
+                if ( !await vacancyRepository.IsActiveRecruiterAsync( command.EmployeeId ) ||
                      vacancy.AssignRecruiter( command.EmployeeId ).IsFailure )
                 {
                     return OperationResult.Failure( OperationError.Invalid );

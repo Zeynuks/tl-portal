@@ -5,7 +5,7 @@ using Domain.Identity;
 namespace Application.UseCases.Auth
 {
     internal sealed class SessionIssuer(
-        IRefreshSessionRepository sessions,
+        IRefreshSessionRepository refreshSessionRepository,
         IIdentitySecrets secrets
     )
     {
@@ -15,7 +15,7 @@ namespace Application.UseCases.Auth
             RefreshSession session =
                 RefreshSession.Start( accountId, secrets.HashToken( token ), now.AddDays( 7 ), now );
             previous?.ReplaceWith( session, now );
-            sessions.Add( session );
+            refreshSessionRepository.Add( session );
             DateTime accessExpiresAt = now.AddMinutes( 15 );
 
             return new SessionResult(

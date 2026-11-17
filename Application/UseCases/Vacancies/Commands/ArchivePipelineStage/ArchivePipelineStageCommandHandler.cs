@@ -6,8 +6,8 @@ using Domain.Recruitment;
 namespace Application.UseCases.Vacancies.Commands.ArchivePipelineStage
 {
     internal sealed class ArchivePipelineStageCommandHandler(
-        IVacancyRepository vacancies,
-        IUserRepository users,
+        IVacancyRepository vacancyRepository,
+        IUserRepository userRepository,
         IUnitOfWork unitOfWork,
         TimeProvider clock
     )
@@ -17,8 +17,8 @@ namespace Application.UseCases.Vacancies.Commands.ArchivePipelineStage
         {
             return unitOfWork.InTransactionAsync( async () =>
             {
-                bool isAdmin = await users.HasRoleAsync( command.ActorId, RoleName.Admin );
-                Vacancy? vacancy = await vacancies.GetByIdAsync( command.VacancyId, command.ActorId, isAdmin );
+                bool isAdmin = await userRepository.HasRoleAsync( command.ActorId, RoleName.Admin );
+                Vacancy? vacancy = await vacancyRepository.GetByIdAsync( command.VacancyId, command.ActorId, isAdmin );
                 if ( vacancy is null )
                 {
                     return OperationResult.Failure( OperationError.NotFound );
@@ -29,7 +29,7 @@ namespace Application.UseCases.Vacancies.Commands.ArchivePipelineStage
                     return OperationResult.Failure( OperationError.NotFound );
                 }
 
-                bool hasActiveApplications = await vacancies.HasActiveApplicationsAtStageAsync(
+                bool hasActiveApplications = await vacancyRepository.HasActiveApplicationsAtStageAsync(
                     vacancy.Id,
                     command.StageId
                 );

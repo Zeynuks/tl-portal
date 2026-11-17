@@ -2,57 +2,138 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Contracts.JobApplicationDtos
 {
-    public sealed record MoveJobApplicationRequest( Guid StageId, int ExpectedSequence, string? Feedback );
+    public sealed class MoveJobApplicationRequest
+    {
+        public Guid StageId { get; init; }
+        public int ExpectedSequence { get; init; }
+        public string? Feedback { get; init; }
+    }
 
-    public sealed record DecideJobApplicationRequest( [Required] string Outcome, Guid? RejectionReasonId );
+    public sealed class DecideJobApplicationRequest
+    {
+        [Required]
+        public string Outcome { get; init; } = null!;
 
-    public sealed record JobApplicationSummaryDto(
-        Guid Id,
-        Guid VacancyId,
-        string VacancyTitle,
-        Guid CurrentStageId,
-        string CurrentStageName,
-        int SequenceNumber,
-        string? Outcome
-    );
+        public Guid? RejectionReasonId { get; init; }
+    }
 
-    public sealed record JobApplicationStageDto(
-        Guid? FromStageId,
-        string? FromStageName,
-        Guid ToStageId,
-        string ToStageName,
-        int SequenceNumber,
-        DateTime ChangedAt
-    );
+    public sealed class JobApplicationSummaryDto
+    {
+        [Required]
+        public Guid Id { get; init; }
 
-    public sealed record StaffJobApplicationStageDto(
-        JobApplicationStageDto Transition,
-        Guid ChangedByAccountId,
-        string? Feedback
-    );
+        [Required]
+        public Guid VacancyId { get; init; }
 
-    public sealed record StaffJobApplicationSummaryDto(
-        JobApplicationSummaryDto Application,
-        Guid CandidateId,
-        string CandidateFirstName,
-        string CandidateLastName,
-        Guid SourceId,
-        Guid RecruiterEmployeeId,
-        Guid MentorEmployeeId
-    );
+        [Required]
+        public string VacancyTitle { get; init; } = null!;
 
-    public sealed record StaffJobApplicationDetailDto(
-        StaffJobApplicationSummaryDto Summary,
-        Guid? RejectionReasonId,
-        IReadOnlyList<StaffJobApplicationStageDto> History
-    );
+        [Required]
+        public Guid CurrentStageId { get; init; }
 
-    public sealed record CandidateJobApplicationDetailDto(
-        JobApplicationSummaryDto Summary,
-        IReadOnlyList<JobApplicationStageDto> History
-    );
+        [Required]
+        public string CurrentStageName { get; init; } = null!;
 
-    public sealed record KanbanColumnDto( Guid StageId, string Name, int Position, int ActiveCount );
+        [Required]
+        public int SequenceNumber { get; init; }
 
-    public sealed record RejectionReasonDto( Guid Id, string Code, string Name );
+        public string? Outcome { get; init; }
+    }
+
+    public sealed class JobApplicationStageDto
+    {
+        public Guid? FromStageId { get; init; }
+        public string? FromStageName { get; init; }
+
+        [Required]
+        public Guid ToStageId { get; init; }
+
+        [Required]
+        public string ToStageName { get; init; } = null!;
+
+        [Required]
+        public int SequenceNumber { get; init; }
+
+        [Required]
+        public DateTime ChangedAt { get; init; }
+    }
+
+    public sealed class StaffJobApplicationStageDto
+    {
+        [Required]
+        public JobApplicationStageDto Transition { get; init; } = null!;
+
+        [Required]
+        public Guid ChangedByAccountId { get; init; }
+
+        public string? Feedback { get; init; }
+    }
+
+    public sealed class StaffJobApplicationSummaryDto
+    {
+        [Required]
+        public JobApplicationSummaryDto Application { get; init; } = null!;
+
+        [Required]
+        public Guid CandidateId { get; init; }
+
+        [Required]
+        public string CandidateFirstName { get; init; } = null!;
+
+        [Required]
+        public string CandidateLastName { get; init; } = null!;
+
+        [Required]
+        public Guid SourceId { get; init; }
+
+        [Required]
+        public Guid RecruiterEmployeeId { get; init; }
+
+        [Required]
+        public Guid MentorEmployeeId { get; init; }
+    }
+
+    public sealed class StaffJobApplicationDetailDto
+    {
+        [Required]
+        public StaffJobApplicationSummaryDto Summary { get; init; } = null!;
+
+        public Guid? RejectionReasonId { get; init; }
+        public IReadOnlyList<StaffJobApplicationStageDto> History { get; init; } = [ ];
+    }
+
+    public sealed class CandidateJobApplicationDetailDto
+    {
+        [Required]
+        public JobApplicationSummaryDto Summary { get; init; } = null!;
+
+        public IReadOnlyList<JobApplicationStageDto> History { get; init; } = [ ];
+    }
+
+    public sealed class KanbanColumnDto
+    {
+        [Required]
+        public Guid StageId { get; init; }
+
+        [Required]
+        public string Name { get; init; } = null!;
+
+        [Required]
+        public int Position { get; init; }
+
+        [Required]
+        public int ActiveCount { get; init; }
+    }
+
+    public sealed class RejectionReasonDto
+    {
+        [Required]
+        public Guid Id { get; init; }
+
+        [Required]
+        public string Code { get; init; } = null!;
+
+        [Required]
+        public string Name { get; init; } = null!;
+    }
 }

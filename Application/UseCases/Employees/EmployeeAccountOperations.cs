@@ -6,22 +6,22 @@ using Domain.Organization;
 namespace Application.UseCases.Employees
 {
     internal sealed class EmployeeAccountOperations(
-        IEmployeeRepository employees,
-        IUserRepository users,
+        IEmployeeRepository employeeRepository,
+        IUserRepository userRepository,
         IRoleRepository roleRepository,
-        IRefreshSessionRepository sessionRepository,
-        IDepartmentRepository departments
+        IRefreshSessionRepository refreshSessionRepository,
+        IDepartmentRepository departmentRepository
     )
     {
         public async Task<(EmployeeProfile Profile, User Account)?> FindAsync( Guid id )
         {
-            EmployeeProfile? profile = await employees.GetByIdAsync( id );
+            EmployeeProfile? profile = await employeeRepository.GetByIdAsync( id );
             if ( profile is null )
             {
                 return null;
             }
 
-            User? account = await users.GetByIdWithRolesAsync( profile.AccountId );
+            User? account = await userRepository.GetByIdWithRolesAsync( profile.AccountId );
 
             return account is null ? null : ( profile, account );
         }
@@ -47,12 +47,12 @@ namespace Application.UseCases.Employees
 
             return account.Id != actorId &&
                    ( account.Status != UserStatus.Active ||
-                     await users.HasOtherActiveAdminAsync( account.Id, adminRoleId ) );
+                     await userRepository.HasOtherActiveAdminAsync( account.Id, adminRoleId ) );
         }
 
         public async Task ClearManagementAsync( Guid employeeId )
         {
-            IReadOnlyList<Department> managed = await departments.FindManagedDepartmentsAsync( employeeId );
+            IReadOnlyList<Department> managed = await departmentRepository.FindManagedDepartmentsAsync( employeeId );
             foreach ( Department department in managed )
             {
                 department.ClearManager();
@@ -61,7 +61,8 @@ namespace Application.UseCases.Employees
 
         public async Task RevokeSessionsAsync( Guid accountId, DateTime now )
         {
-            IReadOnlyList<RefreshSession> sessions = await sessionRepository.ListUnrevokedSessionsAsync( accountId );
+            IReadOnlyList<RefreshSession> sessions =
+                await refreshSessionRepository.ListUnrevokedSessionsAsync( accountId );
             foreach ( RefreshSession session in sessions )
             {
                 session.Revoke( now );

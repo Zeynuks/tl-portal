@@ -3,7 +3,10 @@ using Domain.Organization;
 
 namespace Application.UseCases.Departments.Commands.CreateDepartment
 {
-    internal sealed class CreateDepartmentCommandHandler( IDepartmentRepository repository, IUnitOfWork unitOfWork )
+    internal sealed class CreateDepartmentCommandHandler(
+        IDepartmentRepository departmentRepository,
+        IUnitOfWork unitOfWork
+    )
         : ICommandHandlerWithResult<CreateDepartmentCommand, DepartmentResult>
     {
         public Task<OperationResult<DepartmentResult>> HandleAsync( CreateDepartmentCommand command )
@@ -16,7 +19,7 @@ namespace Application.UseCases.Departments.Commands.CreateDepartment
             return unitOfWork.InTransactionAsync( async () =>
             {
                 Department department = Department.Create( command.Name, null );
-                repository.Add( department );
+                departmentRepository.Add( department );
                 await unitOfWork.CommitAsync();
 
                 return OperationResult<DepartmentResult>.Success(

@@ -7,8 +7,8 @@ using Domain.Recruitment;
 namespace Application.UseCases.Candidates.Commands.UpdateOwnCandidateProfile
 {
     internal sealed class UpdateOwnCandidateProfileCommandHandler(
-        ICandidateRepository candidates,
-        IUserRepository users,
+        ICandidateRepository candidateRepository,
+        IUserRepository userRepository,
         IUnitOfWork unitOfWork
     )
         : ICommandHandlerWithResult<UpdateOwnCandidateProfileCommand, CandidateResult>
@@ -20,8 +20,8 @@ namespace Application.UseCases.Candidates.Commands.UpdateOwnCandidateProfile
                 return OperationResult<CandidateResult>.Failure( OperationError.Invalid );
             }
 
-            User? account = await users.GetByIdAsync( command.AccountId );
-            Candidate? candidate = await candidates.GetByAccountIdAsync( command.AccountId );
+            User? account = await userRepository.GetByIdAsync( command.AccountId );
+            Candidate? candidate = await candidateRepository.GetByAccountIdAsync( command.AccountId );
             if ( account?.Status != UserStatus.Active || candidate is null )
             {
                 return OperationResult<CandidateResult>.Failure( OperationError.NotFound );

@@ -6,13 +6,13 @@ using Domain.Files;
 namespace Application.UseCases.Chats.Queries.DownloadChatAttachment
 {
     internal sealed class DownloadChatAttachmentQueryHandler(
-        IChatAttachmentRepository attachments,
+        IChatAttachmentRepository chatAttachmentRepository,
         IFileObjectStorage storage
     ) : IQueryHandlerWithResult<DownloadChatAttachmentQuery, FileDownload>
     {
         public async Task<OperationResult<FileDownload>> HandleAsync( DownloadChatAttachmentQuery query )
         {
-            StoredFile? file = await attachments.GetForParticipantAsync(
+            StoredFile? file = await chatAttachmentRepository.GetForParticipantAsync(
                 query.ApplicationId,
                 query.MessageId,
                 query.FileId,

@@ -8,16 +8,16 @@ using Domain.Identity;
 namespace Application.UseCases.CandidateDocuments.Queries.DownloadCandidateDocument
 {
     internal sealed class DownloadCandidateDocumentQueryHandler(
-        ICandidateDocumentRepository documents,
-        IUserRepository users,
+        ICandidateDocumentRepository candidateDocumentRepository,
+        IUserRepository userRepository,
         IFileObjectStorage storage
     ) : IQueryHandlerWithResult<DownloadCandidateDocumentQuery, FileDownload>
     {
         public async Task<OperationResult<FileDownload>> HandleAsync(
             DownloadCandidateDocumentQuery query )
         {
-            bool isAdmin = await users.HasRoleAsync( query.ActorId, RoleName.Admin );
-            Guid? candidateId = await documents.GetAccessibleCandidateIdAsync(
+            bool isAdmin = await userRepository.HasRoleAsync( query.ActorId, RoleName.Admin );
+            Guid? candidateId = await candidateDocumentRepository.GetAccessibleCandidateIdAsync(
                 query.CandidateId,
                 query.ActorId,
                 isAdmin,
@@ -28,7 +28,8 @@ namespace Application.UseCases.CandidateDocuments.Queries.DownloadCandidateDocum
                 return OperationResult<FileDownload>.Failure( OperationError.NotFound );
             }
 
-            StoredFile? file = await documents.GetFileAsync( id, query.FileId, includeArchived: false );
+            StoredFile? file =
+                await candidateDocumentRepository.GetFileAsync( id, query.FileId, includeArchived: false );
             if ( file is null )
             {
                 return OperationResult<FileDownload>.Failure( OperationError.NotFound );

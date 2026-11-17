@@ -5,8 +5,8 @@ using Domain.Identity;
 namespace Application.UseCases.CandidateInvitations.Commands.ResendCandidateInvite
 {
     internal sealed class ResendCandidateInviteCommandHandler(
-        ICandidateInvitationRepository invitations,
-        IUserRepository users,
+        ICandidateInvitationRepository candidateInvitationRepository,
+        IUserRepository userRepository,
         InvitationIssuer issuer,
         IUnitOfWork unitOfWork,
         TimeProvider clock
@@ -17,22 +17,24 @@ namespace Application.UseCases.CandidateInvitations.Commands.ResendCandidateInvi
         {
             OperationResult<Delivery> result = await unitOfWork.InTransactionAsync( async () =>
             {
-                CandidateInvitation? invitation = await invitations.GetByIdAsync( command.InvitationId );
+                CandidateInvitation? invitation =
+                    await candidateInvitationRepository.GetByIdAsync( command.InvitationId );
                 if ( invitation is null ||
                      ( invitation.IssuedByAccountId != command.ActorId &&
-                       !await users.HasRoleAsync( command.ActorId, RoleName.Admin ) ) )
+                       !await userRepository.HasRoleAsync( command.ActorId, RoleName.Admin ) ) )
                 {
                     return OperationResult<Delivery>.Failure( OperationError.NotFound );
                 }
 
-                User? account = await users.GetByIdAsync( invitation.AccountId );
+                User? account = await userRepository.GetByIdAsync( invitation.AccountId );
                 if ( account?.Status != UserStatus.Invited )
                 {
                     return OperationResult<Delivery>.Failure( OperationError.Conflict );
                 }
 
                 DateTime now = clock.GetUtcNow().UtcDateTime;
-                IReadOnlyList<CandidateInvitation> open = await invitations.GetUnacceptedInvitationsAsync( account.Id );
+                IReadOnlyList<CandidateInvitation> open =
+                    await candidateInvitationRepository.GetUnacceptedInvitationsAsync( account.Id );
                 if ( !invitation.AllowsResend( now ) ||
                      open.Any( item => !item.AllowsResend( now ) ) )
                 {

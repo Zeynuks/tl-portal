@@ -7,9 +7,9 @@ using Domain.Recruitment;
 namespace Application.UseCases.Vacancies.Commands.CreateVacancy
 {
     internal sealed class CreateVacancyCommandHandler(
-        IVacancyRepository vacancies,
-        IDepartmentRepository departments,
-        IUserRepository users,
+        IVacancyRepository vacancyRepository,
+        IDepartmentRepository departmentRepository,
+        IUserRepository userRepository,
         IUnitOfWork unitOfWork
     )
         : ICommandHandlerWithResult<CreateVacancyCommand, VacancyResult>
@@ -24,15 +24,18 @@ namespace Application.UseCases.Vacancies.Commands.CreateVacancy
 
             return unitOfWork.InTransactionAsync( async () =>
             {
-                bool isAdmin = await users.HasRoleAsync( command.ActorId, RoleName.Admin );
-                Guid? recruiterId = isAdmin ? null : await vacancies.GetRecruiterEmployeeIdAsync( command.ActorId );
+                bool isAdmin = await userRepository.HasRoleAsync( command.ActorId, RoleName.Admin );
+                Guid? recruiterId =
+                    isAdmin ? null : await vacancyRepository.GetRecruiterEmployeeIdAsync( command.ActorId );
                 if ( !isAdmin && recruiterId is null )
                 {
                     return OperationResult<VacancyResult>.Failure( OperationError.Forbidden );
                 }
 
-                if ( !await departments.CanManageDepartmentAsync( details.HiringManagerEmployeeId,
-                        details.DepartmentId ) )
+                if ( !await departmentRepository.CanManageDepartmentAsync(
+                         details.HiringManagerEmployeeId,
+                         details.DepartmentId
+                     ) )
                 {
                     return OperationResult<VacancyResult>.Failure( OperationError.Invalid );
                 }
@@ -51,7 +54,7 @@ namespace Application.UseCases.Vacancies.Commands.CreateVacancy
                     vacancy.AssignRecruiter( employeeId );
                 }
 
-                vacancies.Add( vacancy );
+                vacancyRepository.Add( vacancy );
                 await unitOfWork.CommitAsync();
 
                 return OperationResult<VacancyResult>.Success( VacancyResult.From( vacancy ) );

@@ -3,7 +3,7 @@ using Domain.Identity;
 
 namespace Application.UseCases.Candidates.Queries.ListCandidates
 {
-    internal sealed class ListCandidatesQueryHandler( ICandidateReadRepository repository )
+    internal sealed class ListCandidatesQueryHandler( ICandidateReadRepository candidateReadRepository )
         : IQueryHandlerWithResult<ListCandidatesQuery, IReadOnlyList<CandidateResult>>
     {
         public async Task<OperationResult<IReadOnlyList<CandidateResult>>> HandleAsync( ListCandidatesQuery query )
@@ -15,7 +15,8 @@ namespace Application.UseCases.Candidates.Queries.ListCandidates
                 return OperationResult<IReadOnlyList<CandidateResult>>.Failure( OperationError.Invalid );
             }
 
-            IReadOnlyList<CandidateResult> candidates = await repository.ListAsync( email, query.Offset, query.Limit );
+            IReadOnlyList<CandidateResult> candidates =
+                await candidateReadRepository.ListAsync( email, query.Offset, query.Limit );
 
             return OperationResult<IReadOnlyList<CandidateResult>>.Success( candidates );
         }

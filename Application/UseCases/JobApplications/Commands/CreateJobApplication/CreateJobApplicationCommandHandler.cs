@@ -12,13 +12,13 @@ using Domain.Recruitment;
 namespace Application.UseCases.JobApplications.Commands.CreateJobApplication
 {
     internal sealed class CreateJobApplicationCommandHandler(
-        IJobApplicationRepository applications,
-        IApplicationSourceRepository sources,
-        ICandidateRepository candidates,
-        IVacancyRepository vacancies,
-        IEmployeeRepository employees,
-        IUserRepository users,
-        IChatThreadRepository chats,
+        IJobApplicationRepository jobApplicationRepository,
+        IApplicationSourceRepository applicationSourceRepository,
+        ICandidateRepository candidateRepository,
+        IVacancyRepository vacancyRepository,
+        IEmployeeRepository employeeRepository,
+        IUserRepository userRepository,
+        IChatThreadRepository chatThreadRepository,
         IUnitOfWork unitOfWork,
         TimeProvider clock
     ) : ICommandHandlerWithResult<CreateJobApplicationCommand, CreatedJobApplicationResult>
@@ -33,34 +33,39 @@ namespace Application.UseCases.JobApplications.Commands.CreateJobApplication
 
             return unitOfWork.InTransactionAsync( async () =>
             {
-                bool isAdmin = await users.HasRoleAsync( command.ActorId, RoleName.Admin );
-                Vacancy? vacancy = await vacancies.GetByIdAsync( command.VacancyId, command.ActorId, isAdmin );
+                bool isAdmin = await userRepository.HasRoleAsync( command.ActorId, RoleName.Admin );
+                Vacancy? vacancy = await vacancyRepository.GetByIdAsync( command.VacancyId, command.ActorId, isAdmin );
                 if ( vacancy is null )
                 {
                     return OperationResult<CreatedJobApplicationResult>.Failure( OperationError.NotFound );
                 }
 
-                User? account = await users.GetByEmailAsync( email );
-                Candidate? candidate = account is null ? null : await candidates.GetByAccountIdAsync( account.Id );
+                User? account = await userRepository.GetByEmailAsync( email );
+                Candidate? candidate =
+                    account is null ? null : await candidateRepository.GetByAccountIdAsync( account.Id );
                 if ( account is null || candidate is null )
                 {
                     return OperationResult<CreatedJobApplicationResult>.Failure( OperationError.NotFound );
                 }
 
                 if ( account.Status == UserStatus.Blocked ||
-                     await applications.ExistsAsync( candidate.Id, vacancy.Id ) )
+                     await jobApplicationRepository.ExistsAsync( candidate.Id, vacancy.Id ) )
                 {
                     return OperationResult<CreatedJobApplicationResult>.Failure( OperationError.Conflict );
                 }
 
-                if ( !await sources.ExistsAsync( command.SourceId ) )
+                if ( !await applicationSourceRepository.ExistsAsync( command.SourceId ) )
                 {
                     return OperationResult<CreatedJobApplicationResult>.Failure( OperationError.Invalid );
                 }
 
                 Guid? recruiter =
-                    await employees.FindActiveAccountIdAsync( command.RecruiterEmployeeId, RoleName.Recruiter );
-                Guid? mentor = await employees.FindActiveAccountIdAsync( command.MentorEmployeeId, RoleName.Mentor );
+                    await employeeRepository.FindActiveAccountIdAsync(
+                        command.RecruiterEmployeeId,
+                        RoleName.Recruiter
+                    );
+                Guid? mentor =
+                    await employeeRepository.FindActiveAccountIdAsync( command.MentorEmployeeId, RoleName.Mentor );
                 if ( recruiter is not { } recruiterId || mentor is not { } mentorId )
                 {
                     return OperationResult<CreatedJobApplicationResult>.Failure( OperationError.Invalid );
@@ -88,8 +93,8 @@ namespace Application.UseCases.JobApplications.Commands.CreateJobApplication
                     return OperationResult<CreatedJobApplicationResult>.Failure( OperationError.Invalid );
                 }
 
-                applications.Add( application );
-                chats.Add( chat.Value() );
+                jobApplicationRepository.Add( application );
+                chatThreadRepository.Add( chat.Value() );
                 await unitOfWork.CommitAsync();
 
                 return OperationResult<CreatedJobApplicationResult>.Success(

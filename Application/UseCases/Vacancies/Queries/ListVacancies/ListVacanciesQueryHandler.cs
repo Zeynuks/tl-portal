@@ -5,7 +5,10 @@ using Domain.Recruitment;
 
 namespace Application.UseCases.Vacancies.Queries.ListVacancies
 {
-    internal sealed class ListVacanciesQueryHandler( IVacancyReadRepository vacancies, IUserRepository users )
+    internal sealed class ListVacanciesQueryHandler(
+        IVacancyReadRepository vacancyReadRepository,
+        IUserRepository userRepository
+    )
         : IQueryHandlerWithResult<ListVacanciesQuery, IReadOnlyList<VacancyResult>>
     {
         public async Task<OperationResult<IReadOnlyList<VacancyResult>>> HandleAsync( ListVacanciesQuery query )
@@ -16,8 +19,8 @@ namespace Application.UseCases.Vacancies.Queries.ListVacancies
                 return OperationResult<IReadOnlyList<VacancyResult>>.Failure( OperationError.Invalid );
             }
 
-            bool isAdmin = await users.HasRoleAsync( query.ActorId, RoleName.Admin );
-            IReadOnlyList<VacancyResult> results = await vacancies.ListAsync( query, isAdmin );
+            bool isAdmin = await userRepository.HasRoleAsync( query.ActorId, RoleName.Admin );
+            IReadOnlyList<VacancyResult> results = await vacancyReadRepository.ListAsync( query, isAdmin );
 
             return OperationResult<IReadOnlyList<VacancyResult>>.Success( results );
         }

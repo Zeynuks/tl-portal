@@ -8,8 +8,8 @@ namespace Application.UseCases.Employees.Commands.UpdateEmployee
 {
     internal sealed class UpdateEmployeeCommandHandler(
         EmployeeAccountOperations accounts,
-        IRoleRepository roles,
-        IDepartmentRepository departments,
+        IRoleRepository roleRepository,
+        IDepartmentRepository departmentRepository,
         IUnitOfWork unitOfWork
     )
         : ICommandHandlerWithResult<UpdateEmployeeCommand, EmployeeResult>
@@ -29,12 +29,12 @@ namespace Application.UseCases.Employees.Commands.UpdateEmployee
                     return OperationResult<EmployeeResult>.Failure( OperationError.NotFound );
                 }
 
-                if ( await departments.GetByIdAsync( command.DepartmentId ) is null )
+                if ( await departmentRepository.GetByIdAsync( command.DepartmentId ) is null )
                 {
                     return OperationResult<EmployeeResult>.Failure( OperationError.Invalid );
                 }
 
-                IReadOnlyDictionary<RoleName, Guid> roleIds = await roles.GetRolesAsync();
+                IReadOnlyDictionary<RoleName, Guid> roleIds = await roleRepository.GetRolesAsync();
                 if ( !requestedRoles.Contains( RoleName.Admin ) &&
                      !await accounts.CanRemoveAdminAsync( employee.Account, command.ActorId,
                          roleIds[ RoleName.Admin ] ) )

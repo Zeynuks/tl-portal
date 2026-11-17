@@ -8,7 +8,7 @@ namespace PortalApi.Security
 {
     internal sealed record PermissionRequirement( PermissionName Code ) : IAuthorizationRequirement;
 
-    internal sealed class PermissionHandler( IPermissionRepository permissions )
+    internal sealed class PermissionHandler( IPermissionRepository permissionRepository )
         : AuthorizationHandler<PermissionRequirement>
     {
         protected override async Task HandleRequirementAsync(
@@ -17,7 +17,7 @@ namespace PortalApi.Security
         )
         {
             if ( Guid.TryParse( context.User.FindFirstValue( JwtRegisteredClaimNames.Sub ), out Guid accountId ) &&
-                 await permissions.HasPermissionAsync( accountId, requirement.Code ) )
+                 await permissionRepository.HasPermissionAsync( accountId, requirement.Code ) )
             {
                 context.Succeed( requirement );
             }

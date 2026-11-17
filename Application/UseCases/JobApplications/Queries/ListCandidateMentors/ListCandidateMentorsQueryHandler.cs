@@ -2,7 +2,9 @@ using Application.CQRSInterfaces;
 
 namespace Application.UseCases.JobApplications.Queries.ListCandidateMentors
 {
-    internal sealed class ListCandidateMentorsQueryHandler( ICandidateMentorReadRepository mentors )
+    internal sealed class ListCandidateMentorsQueryHandler(
+        ICandidateMentorReadRepository candidateMentorReadRepository
+    )
         : IQueryHandlerWithResult<ListCandidateMentorsQuery, IReadOnlyList<CandidateMentorResult>>
     {
         public async Task<OperationResult<IReadOnlyList<CandidateMentorResult>>> HandleAsync(
@@ -13,7 +15,8 @@ namespace Application.UseCases.JobApplications.Queries.ListCandidateMentors
                 return OperationResult<IReadOnlyList<CandidateMentorResult>>.Failure( OperationError.Invalid );
             }
 
-            IReadOnlyList<CandidateMentorResult> list = await mentors.ListAsync( query.Offset, query.Limit );
+            IReadOnlyList<CandidateMentorResult> list =
+                await candidateMentorReadRepository.ListAsync( query.Offset, query.Limit );
 
             return OperationResult<IReadOnlyList<CandidateMentorResult>>.Success( list );
         }

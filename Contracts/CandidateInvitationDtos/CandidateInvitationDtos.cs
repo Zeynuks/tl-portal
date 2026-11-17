@@ -2,20 +2,43 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Contracts.CandidateInvitationDtos
 {
-    public sealed record CreateCandidateInvitationRequest(
-        [Required][EmailAddress][StringLength( 254 )]
-        string Email,
-        [Required][StringLength( 120 )] string FirstName,
-        [Required][StringLength( 120 )] string LastName
-    );
+    public sealed class CreateCandidateInvitationRequest
+    {
+        [Required]
+        [EmailAddress]
+        [StringLength( 254 )]
+        public string Email { get; init; } = null!;
 
-    public sealed record ActivateCandidateRequest(
-        [Required][RegularExpression( "[A-F0-9]{64}" )]
-        string Token,
-        [Required][RegularExpression( "[0-9]{6}" )]
-        string Code,
-        [Required][StringLength( 128 )] string Password
-    );
+        [Required]
+        [StringLength( 120 )]
+        public string FirstName { get; init; } = null!;
 
-    public sealed record CandidateInvitationDto( Guid Id, DateTime ExpiresAt );
+        [Required]
+        [StringLength( 120 )]
+        public string LastName { get; init; } = null!;
+    }
+
+    public sealed class ActivateCandidateRequest
+    {
+        [Required]
+        [RegularExpression( "[A-F0-9]{64}" )]
+        public string Token { get; init; } = null!;
+
+        [Required]
+        [RegularExpression( "[0-9]{6}" )]
+        public string Code { get; init; } = null!;
+
+        [Required]
+        [StringLength( 128 )]
+        public string Password { get; init; } = null!;
+    }
+
+    public sealed class CandidateInvitationDto
+    {
+        [Required]
+        public Guid Id { get; init; }
+
+        [Required]
+        public DateTime ExpiresAt { get; init; }
+    }
 }

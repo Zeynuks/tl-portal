@@ -8,8 +8,8 @@ using Domain.Identity;
 namespace Application.UseCases.CandidateDocuments.Commands.UploadCandidateDocument
 {
     internal sealed class UploadCandidateDocumentCommandHandler(
-        ICandidateDocumentRepository documents,
-        IUserRepository users,
+        ICandidateDocumentRepository candidateDocumentRepository,
+        IUserRepository userRepository,
         IFileObjectStorage storage,
         IUnitOfWork unitOfWork,
         TimeProvider clock
@@ -18,8 +18,8 @@ namespace Application.UseCases.CandidateDocuments.Commands.UploadCandidateDocume
         public async Task<OperationResult<CandidateDocumentResult>> HandleAsync(
             UploadCandidateDocumentCommand command )
         {
-            bool isAdmin = await users.HasRoleAsync( command.ActorId, RoleName.Admin );
-            Guid? candidateId = await documents.GetAccessibleCandidateIdAsync(
+            bool isAdmin = await userRepository.HasRoleAsync( command.ActorId, RoleName.Admin );
+            Guid? candidateId = await candidateDocumentRepository.GetAccessibleCandidateIdAsync(
                 command.CandidateId,
                 command.ActorId,
                 isAdmin,
@@ -45,8 +45,8 @@ namespace Application.UseCases.CandidateDocuments.Commands.UploadCandidateDocume
             {
                 result = await unitOfWork.InTransactionAsync( async () =>
                 {
-                    bool currentlyAdmin = await users.HasRoleAsync( command.ActorId, RoleName.Admin );
-                    Guid? accessibleId = await documents.GetAccessibleCandidateIdAsync(
+                    bool currentlyAdmin = await userRepository.HasRoleAsync( command.ActorId, RoleName.Admin );
+                    Guid? accessibleId = await candidateDocumentRepository.GetAccessibleCandidateIdAsync(
                         command.CandidateId,
                         command.ActorId,
                         currentlyAdmin,
@@ -66,7 +66,7 @@ namespace Application.UseCases.CandidateDocuments.Commands.UploadCandidateDocume
                         clock.GetUtcNow().UtcDateTime
                     );
                     CandidateDocument document = new( candidateId.Value, file.Id, label );
-                    documents.Add( file, document );
+                    candidateDocumentRepository.Add( file, document );
                     await unitOfWork.CommitAsync();
 
                     return OperationResult<CandidateDocumentResult>.Success(

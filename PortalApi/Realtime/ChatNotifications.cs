@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.SignalR;
 namespace PortalApi.Realtime
 {
     public sealed class ChatNotifications(
-        IChatReadRepository chats,
+        IChatReadRepository chatReadRepository,
         IHubContext<ChatHub, IChatClient> hub,
         TimeProvider clock,
         ILogger<ChatNotifications> logger
@@ -19,7 +19,7 @@ namespace PortalApi.Realtime
         {
             try
             {
-                IReadOnlyList<Guid> sessions = await chats.ListNotificationSessionIdsAsync(
+                IReadOnlyList<Guid> sessions = await chatReadRepository.ListNotificationSessionIdsAsync(
                     applicationId,
                     clock.GetUtcNow().UtcDateTime,
                     cancellationToken
@@ -27,7 +27,13 @@ namespace PortalApi.Realtime
                 if ( sessions.Count > 0 )
                 {
                     await hub.Clients.Users( sessions.Select( id => id.ToString() ).ToArray() )
-                        .MessageAdded( new ChatMessageNotification( applicationId, messageId ) );
+                        .MessageAdded(
+                            new ChatMessageNotification
+                            {
+                                ApplicationId = applicationId,
+                                MessageId = messageId
+                            }
+                        );
                 }
             }
             catch ( Exception exception ) when ( exception is not OperationCanceledException )

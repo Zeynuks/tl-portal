@@ -7,9 +7,9 @@ using Domain.Recruitment;
 namespace Application.UseCases.CandidateInvitations.Commands.InviteExistingCandidate
 {
     internal sealed class InviteExistingCandidateCommandHandler(
-        ICandidateRepository candidates,
-        IUserRepository users,
-        ICandidateInvitationRepository invitations,
+        ICandidateRepository candidateRepository,
+        IUserRepository userRepository,
+        ICandidateInvitationRepository candidateInvitationRepository,
         InvitationIssuer issuer,
         IUnitOfWork unitOfWork,
         TimeProvider clock
@@ -19,15 +19,15 @@ namespace Application.UseCases.CandidateInvitations.Commands.InviteExistingCandi
         {
             OperationResult<Delivery> result = await unitOfWork.InTransactionAsync( async () =>
             {
-                Candidate? candidate = await candidates.GetByIdAsync( command.CandidateId );
-                User? account = candidate is null ? null : await users.GetByIdAsync( candidate.AccountId );
+                Candidate? candidate = await candidateRepository.GetByIdAsync( command.CandidateId );
+                User? account = candidate is null ? null : await userRepository.GetByIdAsync( candidate.AccountId );
                 if ( account is null )
                 {
                     return OperationResult<Delivery>.Failure( OperationError.NotFound );
                 }
 
                 if ( account.Status != UserStatus.Invited ||
-                     ( await invitations.GetUnacceptedInvitationsAsync( account.Id ) ).Count > 0 )
+                     ( await candidateInvitationRepository.GetUnacceptedInvitationsAsync( account.Id ) ).Count > 0 )
                 {
                     return OperationResult<Delivery>.Failure( OperationError.Conflict );
                 }

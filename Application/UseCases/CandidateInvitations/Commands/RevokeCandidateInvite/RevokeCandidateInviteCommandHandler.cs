@@ -5,8 +5,8 @@ using Domain.Identity;
 namespace Application.UseCases.CandidateInvitations.Commands.RevokeCandidateInvite
 {
     internal sealed class RevokeCandidateInviteCommandHandler(
-        ICandidateInvitationRepository invitations,
-        IUserRepository users,
+        ICandidateInvitationRepository candidateInvitationRepository,
+        IUserRepository userRepository,
         IUnitOfWork unitOfWork,
         TimeProvider clock
     )
@@ -16,10 +16,11 @@ namespace Application.UseCases.CandidateInvitations.Commands.RevokeCandidateInvi
         {
             return unitOfWork.InTransactionAsync( async () =>
             {
-                CandidateInvitation? invitation = await invitations.GetByIdAsync( command.InvitationId );
+                CandidateInvitation? invitation =
+                    await candidateInvitationRepository.GetByIdAsync( command.InvitationId );
                 if ( invitation is null ||
                      ( invitation.IssuedByAccountId != command.ActorId &&
-                       !await users.HasRoleAsync( command.ActorId, RoleName.Admin ) ) )
+                       !await userRepository.HasRoleAsync( command.ActorId, RoleName.Admin ) ) )
                 {
                     return OperationResult.Failure( OperationError.NotFound );
                 }

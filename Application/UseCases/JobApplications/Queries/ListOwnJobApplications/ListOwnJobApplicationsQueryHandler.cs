@@ -2,7 +2,9 @@ using Application.CQRSInterfaces;
 
 namespace Application.UseCases.JobApplications.Queries.ListOwnJobApplications
 {
-    internal sealed class ListOwnJobApplicationsQueryHandler( IJobApplicationReadRepository applications )
+    internal sealed class ListOwnJobApplicationsQueryHandler(
+        IJobApplicationReadRepository jobApplicationReadRepository
+    )
         : IQueryHandlerWithResult<ListOwnJobApplicationsQuery, IReadOnlyList<JobApplicationSummary>>
     {
         public async Task<OperationResult<IReadOnlyList<JobApplicationSummary>>> HandleAsync(
@@ -14,7 +16,7 @@ namespace Application.UseCases.JobApplications.Queries.ListOwnJobApplications
             }
 
             IReadOnlyList<JobApplicationSummary> list =
-                await applications.ListCandidateAsync( query.ActorId, query.Offset, query.Limit );
+                await jobApplicationReadRepository.ListCandidateAsync( query.ActorId, query.Offset, query.Limit );
 
             return OperationResult<IReadOnlyList<JobApplicationSummary>>.Success( list );
         }

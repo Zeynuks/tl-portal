@@ -5,14 +5,14 @@ using Domain.Identity;
 namespace Application.UseCases.JobApplications.Queries.GetVacancyKanban
 {
     internal sealed class GetVacancyKanbanQueryHandler(
-        IJobApplicationReadRepository applications,
-        IUserRepository users
+        IJobApplicationReadRepository jobApplicationReadRepository,
+        IUserRepository userRepository
     ) : IQueryHandlerWithResult<GetVacancyKanbanQuery, IReadOnlyList<KanbanColumnResult>>
     {
         public async Task<OperationResult<IReadOnlyList<KanbanColumnResult>>> HandleAsync( GetVacancyKanbanQuery query )
         {
-            bool isAdmin = await users.HasRoleAsync( query.ActorId, RoleName.Admin );
-            IReadOnlyList<KanbanColumnResult>? columns = await applications.GetKanbanAsync(
+            bool isAdmin = await userRepository.HasRoleAsync( query.ActorId, RoleName.Admin );
+            IReadOnlyList<KanbanColumnResult>? columns = await jobApplicationReadRepository.GetKanbanAsync(
                 query.VacancyId,
                 query.ActorId,
                 isAdmin

@@ -6,8 +6,8 @@ using Domain.Recruitment;
 namespace Application.UseCases.JobApplications.Commands.DecideJobApplication
 {
     internal sealed class DecideJobApplicationCommandHandler(
-        IJobApplicationRepository applications,
-        IUserRepository users,
+        IJobApplicationRepository jobApplicationRepository,
+        IUserRepository userRepository,
         IUnitOfWork unitOfWork,
         TimeProvider clock
     )
@@ -24,16 +24,16 @@ namespace Application.UseCases.JobApplications.Commands.DecideJobApplication
 
             return unitOfWork.InTransactionAsync( async () =>
             {
-                bool isAdmin = await users.HasRoleAsync( command.ActorId, RoleName.Admin );
+                bool isAdmin = await userRepository.HasRoleAsync( command.ActorId, RoleName.Admin );
                 JobApplication? application =
-                    await applications.GetForUpdateAsync( command.Id, command.ActorId, isAdmin );
+                    await jobApplicationRepository.GetForUpdateAsync( command.Id, command.ActorId, isAdmin );
                 if ( application is null )
                 {
                     return OperationResult.Failure( OperationError.NotFound );
                 }
 
                 if ( command.RejectionReasonId is { } reasonId &&
-                     !await applications.RejectionReasonExistsAsync( reasonId ) )
+                     !await jobApplicationRepository.RejectionReasonExistsAsync( reasonId ) )
                 {
                     return OperationResult.Failure( OperationError.Invalid );
                 }

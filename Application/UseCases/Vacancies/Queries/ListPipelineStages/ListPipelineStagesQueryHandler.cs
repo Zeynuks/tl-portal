@@ -4,14 +4,17 @@ using Domain.Identity;
 
 namespace Application.UseCases.Vacancies.Queries.ListPipelineStages
 {
-    internal sealed class ListPipelineStagesQueryHandler( IVacancyReadRepository vacancies, IUserRepository users )
+    internal sealed class ListPipelineStagesQueryHandler(
+        IVacancyReadRepository vacancyReadRepository,
+        IUserRepository userRepository
+    )
         : IQueryHandlerWithResult<ListPipelineStagesQuery, IReadOnlyList<PipelineStageResult>>
     {
         public async Task<OperationResult<IReadOnlyList<PipelineStageResult>>> HandleAsync(
             ListPipelineStagesQuery query )
         {
-            bool isAdmin = await users.HasRoleAsync( query.ActorId, RoleName.Admin );
-            IReadOnlyList<PipelineStageResult>? stages = await vacancies.ListStagesAsync(
+            bool isAdmin = await userRepository.HasRoleAsync( query.ActorId, RoleName.Admin );
+            IReadOnlyList<PipelineStageResult>? stages = await vacancyReadRepository.ListStagesAsync(
                 query.VacancyId,
                 query.ActorId,
                 isAdmin

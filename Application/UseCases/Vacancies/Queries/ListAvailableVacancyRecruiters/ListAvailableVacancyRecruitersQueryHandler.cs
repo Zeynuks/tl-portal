@@ -5,8 +5,8 @@ using Domain.Identity;
 namespace Application.UseCases.Vacancies.Queries.ListAvailableVacancyRecruiters
 {
     internal sealed class ListAvailableVacancyRecruitersQueryHandler(
-        IVacancyReadRepository vacancies,
-        IUserRepository users
+        IVacancyReadRepository vacancyReadRepository,
+        IUserRepository userRepository
     ) : IQueryHandlerWithResult<ListAvailableVacancyRecruitersQuery, IReadOnlyList<VacancyRecruiterResult>>
     {
         public async Task<OperationResult<IReadOnlyList<VacancyRecruiterResult>>> HandleAsync(
@@ -18,14 +18,15 @@ namespace Application.UseCases.Vacancies.Queries.ListAvailableVacancyRecruiters
                 return OperationResult<IReadOnlyList<VacancyRecruiterResult>>.Failure( OperationError.Invalid );
             }
 
-            bool isAdmin = await users.HasRoleAsync( query.ActorId, RoleName.Admin );
-            IReadOnlyList<VacancyRecruiterResult>? recruiters = await vacancies.ListAvailableRecruitersAsync(
-                query.VacancyId,
-                query.ActorId,
-                isAdmin,
-                query.Offset,
-                query.Limit
-            );
+            bool isAdmin = await userRepository.HasRoleAsync( query.ActorId, RoleName.Admin );
+            IReadOnlyList<VacancyRecruiterResult>? recruiters =
+                await vacancyReadRepository.ListAvailableRecruitersAsync(
+                    query.VacancyId,
+                    query.ActorId,
+                    isAdmin,
+                    query.Offset,
+                    query.Limit
+                );
 
             return recruiters is null
                 ? OperationResult<IReadOnlyList<VacancyRecruiterResult>>.Failure( OperationError.NotFound )

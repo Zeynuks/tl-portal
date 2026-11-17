@@ -2,11 +2,24 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Contracts.AuthDtos
 {
-    public sealed record LoginRequest(
-        [Required][EmailAddress][StringLength( 254 )]
-        string Email,
-        [Required][StringLength( 128 )] string Password
-    );
+    public sealed class LoginRequest
+    {
+        [Required]
+        [EmailAddress]
+        [StringLength( 254 )]
+        public string Email { get; init; } = null!;
 
-    public sealed record SessionDto( string AccessToken, DateTime AccessExpiresAt );
+        [Required]
+        [StringLength( 128 )]
+        public string Password { get; init; } = null!;
+    }
+
+    public sealed class SessionDto
+    {
+        [Required]
+        public string AccessToken { get; init; } = null!;
+
+        [Required]
+        public DateTime AccessExpiresAt { get; init; }
+    }
 }

@@ -7,8 +7,8 @@ using Domain.Identity;
 namespace Application.UseCases.CandidateDocuments.Commands.DeleteCandidateDocument
 {
     internal sealed class DeleteCandidateDocumentCommandHandler(
-        ICandidateDocumentRepository documents,
-        IUserRepository users,
+        ICandidateDocumentRepository candidateDocumentRepository,
+        IUserRepository userRepository,
         IFileObjectStorage storage,
         IUnitOfWork unitOfWork,
         TimeProvider clock
@@ -18,8 +18,8 @@ namespace Application.UseCases.CandidateDocuments.Commands.DeleteCandidateDocume
         {
             OperationResult<string> archived = await unitOfWork.InTransactionAsync( async () =>
             {
-                bool isAdmin = await users.HasRoleAsync( command.ActorId, RoleName.Admin );
-                Guid? candidateId = await documents.GetAccessibleCandidateIdAsync(
+                bool isAdmin = await userRepository.HasRoleAsync( command.ActorId, RoleName.Admin );
+                Guid? candidateId = await candidateDocumentRepository.GetAccessibleCandidateIdAsync(
                     command.CandidateId,
                     command.ActorId,
                     isAdmin,
@@ -30,7 +30,8 @@ namespace Application.UseCases.CandidateDocuments.Commands.DeleteCandidateDocume
                     return OperationResult<string>.Failure( OperationError.NotFound );
                 }
 
-                StoredFile? file = await documents.GetFileAsync( id, command.FileId, includeArchived: true );
+                StoredFile? file =
+                    await candidateDocumentRepository.GetFileAsync( id, command.FileId, includeArchived: true );
                 if ( file is null )
                 {
                     return OperationResult<string>.Failure( OperationError.NotFound );
@@ -41,7 +42,7 @@ namespace Application.UseCases.CandidateDocuments.Commands.DeleteCandidateDocume
                     return OperationResult<string>.Failure( OperationError.Forbidden );
                 }
 
-                if ( await documents.HasOtherReferencesAsync( id, file.Id ) )
+                if ( await candidateDocumentRepository.HasOtherReferencesAsync( id, file.Id ) )
                 {
                     return OperationResult<string>.Failure( OperationError.Conflict );
                 }

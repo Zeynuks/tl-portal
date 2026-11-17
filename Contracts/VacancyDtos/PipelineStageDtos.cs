@@ -2,13 +2,42 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Contracts.VacancyDtos
 {
-    public sealed record AddPipelineStageRequest( [Required] string Name, int Position );
+    public sealed class AddPipelineStageRequest
+    {
+        [Required]
+        public string Name { get; init; } = null!;
 
-    public sealed record RenamePipelineStageRequest( [Required] string Name );
+        public int Position { get; init; }
+    }
 
-    public sealed record MovePipelineStageRequest( int Position );
+    public sealed class RenamePipelineStageRequest
+    {
+        [Required]
+        public string Name { get; init; } = null!;
+    }
 
-    public sealed record ChangeVacancyStatusRequest( [Required] string Status );
+    public sealed class MovePipelineStageRequest
+    {
+        public int Position { get; init; }
+    }
 
-    public sealed record PipelineStageDto( Guid Id, string Name, int Position, DateTime? ArchivedAt );
+    public sealed class ChangeVacancyStatusRequest
+    {
+        [Required]
+        public string Status { get; init; } = null!;
+    }
+
+    public sealed class PipelineStageDto
+    {
+        [Required]
+        public Guid Id { get; init; }
+
+        [Required]
+        public string Name { get; init; } = null!;
+
+        [Required]
+        public int Position { get; init; }
+
+        public DateTime? ArchivedAt { get; init; }
+    }
 }

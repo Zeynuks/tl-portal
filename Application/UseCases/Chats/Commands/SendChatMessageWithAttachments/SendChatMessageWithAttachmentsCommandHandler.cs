@@ -6,7 +6,7 @@ using Domain.Files;
 namespace Application.UseCases.Chats.Commands.SendChatMessageWithAttachments
 {
     internal sealed class SendChatMessageWithAttachmentsCommandHandler(
-        IChatReadRepository chats,
+        IChatReadRepository chatReadRepository,
         IFileObjectStorage storage,
         ChatMessageWriter writer,
         TimeProvider clock
@@ -22,7 +22,7 @@ namespace Application.UseCases.Chats.Commands.SendChatMessageWithAttachments
                 return OperationResult<ChatMessageResult>.Failure( OperationError.Invalid );
             }
 
-            if ( !await chats.IsParticipantAsync( command.ApplicationId, command.ActorId ) )
+            if ( !await chatReadRepository.IsParticipantAsync( command.ApplicationId, command.ActorId ) )
             {
                 return OperationResult<ChatMessageResult>.Failure( OperationError.NotFound );
             }

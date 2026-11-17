@@ -1,4 +1,13 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace Contracts.ChatDtos
 {
-    public sealed record ChatMessageNotification( Guid ApplicationId, Guid MessageId );
+    public sealed class ChatMessageNotification
+    {
+        [Required]
+        public Guid ApplicationId { get; init; }
+
+        [Required]
+        public Guid MessageId { get; init; }
+    }
 }
