@@ -7,6 +7,16 @@ namespace Infrastructure.Repositories
 {
     internal sealed class PermissionRepository( TlPortalDbContext db ) : IPermissionRepository
     {
+        public Task<Permission[]> ListAsync()
+        {
+            return db.Permissions.OrderBy( permission => permission.Code ).ToArrayAsync();
+        }
+
+        public Task<Permission?> GetByCodeAsync( PermissionName code )
+        {
+            return db.Permissions.SingleOrDefaultAsync( permission => permission.Code == code );
+        }
+
         public Task<bool> HasPermissionAsync( Guid accountId, PermissionName permission )
         {
             return (

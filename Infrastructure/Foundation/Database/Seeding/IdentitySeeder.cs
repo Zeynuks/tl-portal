@@ -5,29 +5,25 @@ namespace Infrastructure.Foundation.Database.Seeding
 {
     internal static class IdentitySeeder
     {
-        private static readonly (PermissionName Code, string Description, RoleName[] Roles)[] _defaultPermissions =
+        private static readonly (PermissionName Code, string Description)[] _defaultPermissions =
         [
             ( PermissionName.CandidateInvitationManage,
-                "Управление приглашениями кандидатов",
-                [ RoleName.Admin, RoleName.Recruiter ]
+                "Управление приглашениями кандидатов"
             ),
-            ( PermissionName.DepartmentManage, "Управление подразделениями", [ RoleName.Admin ] ),
-            ( PermissionName.EmployeeManage, "Управление сотрудниками", [ RoleName.Admin ] ),
-            ( PermissionName.VacancyManage, "Управление вакансиями", [ RoleName.Admin, RoleName.Recruiter ] ),
-            ( PermissionName.ApplicationManage, "Управление откликами", [ RoleName.Admin, RoleName.Recruiter ] ),
-            ( PermissionName.ApplicationView, "Просмотр откликов",
-                [ RoleName.Admin, RoleName.Recruiter, RoleName.Mentor ] ),
-            ( PermissionName.OwnApplicationView, "Просмотр своих откликов", [ RoleName.Candidate ] ),
+            ( PermissionName.DepartmentManage, "Управление подразделениями" ),
+            ( PermissionName.EmployeeManage, "Управление сотрудниками" ),
+            ( PermissionName.VacancyManage, "Управление вакансиями" ),
+            ( PermissionName.ApplicationManage, "Управление откликами" ),
+            ( PermissionName.ApplicationView, "Просмотр откликов" ),
+            ( PermissionName.OwnApplicationView, "Просмотр своих откликов" ),
             ( PermissionName.CandidateDocumentView,
-                "Просмотр документов кандидата",
-                [ RoleName.Admin, RoleName.Recruiter, RoleName.Mentor, RoleName.Candidate ]
+                "Просмотр документов кандидата"
             ),
             ( PermissionName.CandidateDocumentManage,
-                "Управление документами кандидата",
-                [ RoleName.Admin, RoleName.Recruiter, RoleName.Candidate ]
+                "Управление документами кандидата"
             ),
-            ( PermissionName.CandidateCatalog, "Каталог кандидатов", [ RoleName.Admin, RoleName.Recruiter ] ),
-            ( PermissionName.OwnCandidateProfile, "Свой профиль кандидата", [ RoleName.Candidate ] )
+            ( PermissionName.CandidateCatalog, "Каталог кандидатов" ),
+            ( PermissionName.OwnCandidateProfile, "Свой профиль кандидата" )
         ];
 
         internal static void Seed( TlPortalDbContext context )
@@ -75,7 +71,7 @@ namespace Infrastructure.Foundation.Database.Seeding
                 context.Roles.Add( role );
             }
 
-            foreach ( ( PermissionName code, string description, RoleName[] grantedRoles ) in _defaultPermissions )
+            foreach ( ( PermissionName code, string description ) in _defaultPermissions )
             {
                 if ( permissionCodes.Contains( code ) )
                 {
@@ -85,7 +81,7 @@ namespace Infrastructure.Foundation.Database.Seeding
                 Permission permission = Permission.Create( code, description );
                 context.Permissions.Add( permission );
 
-                foreach ( Role role in roles.Where( role => grantedRoles.Contains( role.Code ) ) )
+                foreach ( Role role in roles.Where( role => RolePermissionPolicy.CanGrant( role.Code, code ) ) )
                 {
                     role.GrantPermission( permission.Id );
                 }

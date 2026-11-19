@@ -7,6 +7,9 @@ namespace Application.UseCases.Files
     {
         public const long MaxBytes = 10 * 1024 * 1024;
 
+        internal const string Png = "image/png";
+        internal const string Jpeg = "image/jpeg";
+
         internal async Task<FileUploadMetadata?> ReadMetadataAsync( CancellationToken cancellationToken )
         {
             string name = Path.GetFileName( OriginalName.Replace( '\\', '/' ) ).Trim();
@@ -33,8 +36,8 @@ namespace Application.UseCases.Files
             mimeType = Path.GetExtension( name ).ToLowerInvariant() switch
             {
                 ".pdf" when header.AsSpan().StartsWith( "%PDF-"u8 ) => "application/pdf",
-                ".png" when header.AsSpan().StartsWith( new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 } ) => "image/png",
-                ".jpg" or ".jpeg" when header.AsSpan().StartsWith( new byte[] { 255, 216, 255 } ) => "image/jpeg",
+                ".png" when header.AsSpan().StartsWith( new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 } ) => Png,
+                ".jpg" or ".jpeg" when header.AsSpan().StartsWith( new byte[] { 255, 216, 255 } ) => Jpeg,
                 _ => null
             };
 

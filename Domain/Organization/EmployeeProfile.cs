@@ -31,6 +31,11 @@ namespace Domain.Organization
             );
         }
 
+        public void SetAvatar( Guid? fileId )
+        {
+            AvatarFileId = fileId;
+        }
+
         public void Update( Guid departmentId, PersonName name, string? phone )
         {
             DepartmentId = departmentId;

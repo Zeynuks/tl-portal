@@ -49,6 +49,11 @@ namespace Domain.Recruitment
             AvatarFileId = avatarFileId;
         }
 
+        public void SetAvatar( Guid? fileId )
+        {
+            AvatarFileId = fileId;
+        }
+
         public void UpdateProfile( PersonName name, string? phone, string? hhProfileUrl, Guid? avatarFileId )
         {
             Name = name ?? throw new ArgumentNullException( nameof( name ) );

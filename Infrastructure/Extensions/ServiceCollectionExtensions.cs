@@ -6,6 +6,7 @@ using Application.UseCases.CandidateDocuments;
 using Application.UseCases.Candidates;
 using Application.UseCases.Departments;
 using Application.UseCases.Employees;
+using Application.UseCases.Files;
 using Application.UseCases.Identity;
 using Application.UseCases.Chats;
 using Application.UseCases.JobApplications;
@@ -53,6 +54,7 @@ namespace Infrastructure.Extensions
             ) );
             services.AddS3Storage( configuration );
             services.AddScoped<IUnitOfWork, UnitOfWork>();
+            services.AddScoped<IAvatarRepository, AvatarRepository>();
             services.AddScoped<IUserRepository, UserRepository>();
             services.AddScoped<IRoleRepository, RoleRepository>();
             services.AddScoped<IPermissionRepository, PermissionRepository>();

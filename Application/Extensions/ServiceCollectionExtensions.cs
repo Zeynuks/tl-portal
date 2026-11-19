@@ -3,6 +3,7 @@ using Application.UseCases.Chats.Commands.SendChatMessageWithAttachments;
 using Application.UseCases.Chats.Queries.DownloadChatAttachment;
 using Application.CQRSInterfaces;
 using Application.UseCases.Auth;
+using Application.UseCases.Identity;
 using Application.UseCases.CandidateInvitations;
 using Application.UseCases.CandidateInvitations.Commands.CreateCandidateInvite;
 using Application.UseCases.CandidateInvitations.Commands.ResendCandidateInvite;
@@ -81,6 +82,8 @@ namespace Application.Extensions
         {
             services.AddSingleton( TimeProvider.System );
             services.AddScoped<SessionIssuer>();
+            services.AddScoped<RolePermissionService>();
+            services.AddScoped<AvatarService>();
             services.AddScoped<InvitationIssuer>();
             services.AddScoped<ICommandHandlerWithResult<CreateCandidateInviteCommand, InvitationResult>,
                 CreateCandidateInviteCommandHandler>();
