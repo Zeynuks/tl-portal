@@ -37,5 +37,10 @@ namespace Infrastructure.Repositories
         {
             db.JobApplications.Add( application );
         }
+
+        public void AddNote( ApplicationNote note )
+        {
+            db.ApplicationNotes.Add( note );
+        }
     }
 }

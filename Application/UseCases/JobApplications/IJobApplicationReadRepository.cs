@@ -18,5 +18,13 @@ namespace Application.UseCases.JobApplications
         Task<IReadOnlyList<JobApplicationSummary>> ListCandidateAsync( Guid actorId, int offset, int limit );
         Task<CandidateJobApplicationDetail?> GetCandidateAsync( Guid id, Guid actorId );
         Task<IReadOnlyList<RejectionReasonResult>> ListRejectionReasonsAsync();
+
+        Task<IReadOnlyList<ApplicationNoteResult>?> ListNotesAsync(
+            Guid applicationId,
+            Guid actorId,
+            bool isAdmin,
+            int offset,
+            int limit
+        );
     }
 }

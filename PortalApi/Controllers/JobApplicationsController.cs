@@ -3,6 +3,8 @@ using System.Security.Claims;
 using Application.CQRSInterfaces;
 using Application.UseCases.JobApplications;
 using Application.UseCases.JobApplications.Commands.CreateJobApplication;
+using Application.UseCases.JobApplications.Commands.CreateApplicationNote;
+using Application.UseCases.JobApplications.Queries.ListApplicationNotes;
 using Application.UseCases.JobApplications.Queries.ListApplicationSources;
 using Application.UseCases.JobApplications.Queries.ListCandidateMentors;
 using Application.UseCases.JobApplications.Commands.MoveJobApplication;
@@ -130,6 +132,40 @@ namespace PortalApi.Controllers
             );
 
             return result.Error is { } error ? this.ToProblem( error ) : Ok( mapper.ToDto( result.Value! ) );
+        }
+
+        [HttpGet( "{id:guid}/notes" )]
+        [Authorize( Policy = nameof( PermissionName.ApplicationView ) )]
+        public async Task<ActionResult<IReadOnlyList<ApplicationNoteDto>>> ListNotes(
+            Guid id,
+            [FromServices]
+            IQueryHandlerWithResult<ListApplicationNotesQuery, IReadOnlyList<ApplicationNoteResult>> handler,
+            [FromQuery] int offset = 0,
+            [FromQuery] int limit = 50
+        )
+        {
+            ListApplicationNotesQuery query = new( id, ActorId, offset, limit );
+            OperationResult<IReadOnlyList<ApplicationNoteResult>> result = await handler.HandleAsync( query );
+
+            return result.Error is { } error
+                ? this.ToProblem( error )
+                : Ok( result.Value!.Select( mapper.ToDto ).ToArray() );
+        }
+
+        [HttpPost( "{id:guid}/notes" )]
+        [Authorize( Policy = nameof( PermissionName.ApplicationManage ) )]
+        public async Task<ActionResult<ApplicationNoteDto>> CreateNote(
+            Guid id,
+            CreateApplicationNoteRequest request,
+            [FromServices] ICommandHandlerWithResult<CreateApplicationNoteCommand, ApplicationNoteResult> handler
+        )
+        {
+            CreateApplicationNoteCommand command = new( id, ActorId, request.Body );
+            OperationResult<ApplicationNoteResult> result = await handler.HandleAsync( command );
+
+            return result.Error is { } error
+                ? this.ToProblem( error )
+                : StatusCode( StatusCodes.Status201Created, mapper.ToDto( result.Value! ) );
         }
 
         [HttpPost( "{id:guid}/stage-transitions" )]

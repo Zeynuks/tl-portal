@@ -108,6 +108,22 @@ namespace Contracts.JobApplicationDtos
         public JobApplicationSummaryDto Summary { get; init; } = null!;
 
         public IReadOnlyList<JobApplicationStageDto> History { get; init; } = [ ];
+        public JobApplicationContactDto? Recruiter { get; init; }
+        public JobApplicationContactDto? Mentor { get; init; }
+    }
+
+    public sealed class JobApplicationContactDto
+    {
+        [Required]
+        public string FirstName { get; init; } = null!;
+
+        [Required]
+        public string LastName { get; init; } = null!;
+
+        [Required]
+        public string Email { get; init; } = null!;
+
+        public string? Phone { get; init; }
     }
 
     public sealed class KanbanColumnDto

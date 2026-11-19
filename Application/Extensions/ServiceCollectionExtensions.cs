@@ -42,6 +42,8 @@ using Application.UseCases.Vacancies.Commands.ArchiveVacancy;
 using Application.UseCases.Vacancies.Queries.ListAvailableVacancyRecruiters;
 using Application.UseCases.JobApplications;
 using Application.UseCases.JobApplications.Commands.CreateJobApplication;
+using Application.UseCases.JobApplications.Commands.CreateApplicationNote;
+using Application.UseCases.JobApplications.Queries.ListApplicationNotes;
 using Application.UseCases.JobApplications.Queries.ListApplicationSources;
 using Application.UseCases.JobApplications.Queries.ListCandidateMentors;
 using Application.UseCases.JobApplications.Commands.MoveJobApplication;
@@ -186,6 +188,14 @@ namespace Application.Extensions
                 ListCandidateMentorsQueryHandler
             >();
 
+            services.AddScoped<
+                ICommandHandlerWithResult<CreateApplicationNoteCommand, ApplicationNoteResult>,
+                CreateApplicationNoteCommandHandler
+            >();
+            services.AddScoped<
+                IQueryHandlerWithResult<ListApplicationNotesQuery, IReadOnlyList<ApplicationNoteResult>>,
+                ListApplicationNotesQueryHandler
+            >();
             services.AddScoped<
                 ICommandHandler<MoveJobApplicationCommand>,
                 MoveJobApplicationCommandHandler

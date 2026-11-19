@@ -9,14 +9,21 @@ namespace Domain.Recruitment
         public string Body { get; private set; }
         public DateTime CreatedAt { get; private set; }
 
-        public static ApplicationNote Write(
+        public static Result<ApplicationNote> Write(
             Guid applicationId,
             Guid authorAccountId,
             string body,
             DateTime createdAt
         )
         {
-            return new ApplicationNote( Guid.NewGuid(), applicationId, authorAccountId, body, createdAt );
+            if ( string.IsNullOrWhiteSpace( body ) )
+            {
+                return Result<ApplicationNote>.Failure( "Note body is required." );
+            }
+
+            return Result<ApplicationNote>.Success(
+                new ApplicationNote( Guid.NewGuid(), applicationId, authorAccountId, body.Trim(), createdAt )
+            );
         }
 
         private ApplicationNote(

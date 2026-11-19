@@ -9,5 +9,6 @@ namespace Application.UseCases.JobApplications
         Task<PipelineStage?> GetStageAsync( Guid vacancyId, Guid stageId );
         Task<bool> RejectionReasonExistsAsync( Guid id );
         void Add( JobApplication application );
+        void AddNote( ApplicationNote note );
     }
 }

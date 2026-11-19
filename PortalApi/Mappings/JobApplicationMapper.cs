@@ -18,5 +18,6 @@ namespace PortalApi.Mappings
         public partial CandidateJobApplicationDetailDto ToDto( CandidateJobApplicationDetail detail );
         public partial KanbanColumnDto ToDto( KanbanColumnResult column );
         public partial RejectionReasonDto ToDto( RejectionReasonResult reason );
+        public partial ApplicationNoteDto ToDto( ApplicationNoteResult note );
     }
 }

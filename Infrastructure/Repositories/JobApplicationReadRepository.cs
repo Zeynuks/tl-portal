@@ -1,4 +1,5 @@
 using Application.UseCases.JobApplications;
+using Domain.Identity;
 using Domain.Recruitment;
 using Infrastructure.Foundation.Database;
 using Microsoft.EntityFrameworkCore;
@@ -150,13 +151,66 @@ namespace Infrastructure.Repositories
                 ) )
                 .ToArrayAsync();
 
-            return new CandidateJobApplicationDetail( summary, history );
+            var contacts = await (
+                from application in applications
+                from employee in db.EmployeeProfiles.Where( employee =>
+                    employee.Id == application.RecruiterEmployeeId || employee.Id == application.MentorEmployeeId )
+                join account in db.Accounts on employee.AccountId equals account.Id
+                join assignment in db.AccountRoles on account.Id equals assignment.AccountId
+                join role in db.Roles on assignment.RoleId equals role.Id
+                where account.Status == UserStatus.Active &&
+                      ( ( role.Code == RoleName.Recruiter && employee.Id == application.RecruiterEmployeeId ) ||
+                        ( role.Code == RoleName.Mentor && employee.Id == application.MentorEmployeeId ) )
+                select new
+                {
+                    role.Code,
+                    Contact = new JobApplicationContact(
+                        EF.Property<string>( employee, "FirstName" ),
+                        EF.Property<string>( employee, "LastName" ),
+                        account.Email.Value,
+                        employee.Phone
+                    )
+                }
+            ).ToArrayAsync();
+
+            return new CandidateJobApplicationDetail(
+                summary,
+                history,
+                contacts.SingleOrDefault( contact => contact.Code == RoleName.Recruiter )?.Contact,
+                contacts.SingleOrDefault( contact => contact.Code == RoleName.Mentor )?.Contact
+            );
         }
 
         public async Task<IReadOnlyList<RejectionReasonResult>> ListRejectionReasonsAsync()
         {
             return await db.RejectionReasons.OrderBy( reason => reason.Name )
                 .Select( reason => new RejectionReasonResult( reason.Id, reason.Code, reason.Name ) )
+                .ToArrayAsync();
+        }
+
+        public async Task<IReadOnlyList<ApplicationNoteResult>?> ListNotesAsync(
+            Guid applicationId,
+            Guid actorId,
+            bool isAdmin,
+            int offset,
+            int limit
+        )
+        {
+            IQueryable<JobApplication> applications = JobApplicationAccess
+                .ForStaff( db, actorId, isAdmin, canWrite: false )
+                .Where( application => application.Id == applicationId );
+            if ( !await applications.AnyAsync() )
+            {
+                return null;
+            }
+
+            return await db.ApplicationNotes
+                .Where( note => applications.Any( application => application.Id == note.ApplicationId ) )
+                .OrderBy( note => note.CreatedAt )
+                .ThenBy( note => note.Id )
+                .Skip( offset )
+                .Take( limit )
+                .Select( note => new ApplicationNoteResult( note.Id, note.AuthorAccountId, note.Body, note.CreatedAt ) )
                 .ToArrayAsync();
         }
 

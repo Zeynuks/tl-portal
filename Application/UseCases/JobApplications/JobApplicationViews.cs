@@ -45,8 +45,12 @@ namespace Application.UseCases.JobApplications
 
     public sealed record CandidateJobApplicationDetail(
         JobApplicationSummary Summary,
-        IReadOnlyList<JobApplicationStageView> History
+        IReadOnlyList<JobApplicationStageView> History,
+        JobApplicationContact? Recruiter,
+        JobApplicationContact? Mentor
     );
+
+    public sealed record JobApplicationContact( string FirstName, string LastName, string Email, string? Phone );
 
     public sealed record RejectionReasonResult( Guid Id, string Code, string Name );
 }
