@@ -16,11 +16,18 @@ using PortalApi.Mappings;
 namespace PortalApi.Controllers
 {
     [ApiController]
+    [Tags( "Этапы отбора" )]
     [Route( "api/vacancies/{vacancyId:guid}/stages" )]
     [Authorize( Policy = nameof( PermissionName.VacancyManage ) )]
     public sealed class PipelineStagesController( VacancyMapper mapper ) : ControllerBase
     {
         [HttpGet]
+        [EndpointSummary( "Получить этапы вакансии" )]
+        [EndpointDescription(
+            "Возвращает этапы доступной вакансии в порядке воронки."
+        )]
+        [ProducesResponseType<IReadOnlyList<PipelineStageDto>>( StatusCodes.Status200OK, "application/json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
         public async Task<ActionResult<IReadOnlyList<PipelineStageDto>>> List(
             Guid vacancyId,
             [FromServices] IQueryHandlerWithResult<ListPipelineStagesQuery, IReadOnlyList<PipelineStageResult>> handler
@@ -35,6 +42,15 @@ namespace PortalApi.Controllers
         }
 
         [HttpPost]
+        [EndpointSummary( "Добавить этап вакансии" )]
+        [EndpointDescription(
+            "Вставляет этап в указанную позицию воронки."
+        )]
+        [ProducesResponseType<PipelineStageDto>( StatusCodes.Status201Created, "application/json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status400BadRequest, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status409Conflict, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status415UnsupportedMediaType, "application/problem+json" )]
         public async Task<ActionResult<PipelineStageDto>> Add(
             Guid vacancyId,
             AddPipelineStageRequest request,
@@ -50,6 +66,15 @@ namespace PortalApi.Controllers
         }
 
         [HttpPut( "{stageId:guid}/name" )]
+        [EndpointSummary( "Переименовать этап" )]
+        [EndpointDescription(
+            "Меняет название этапа с сохранением его идентификатора и истории переходов."
+        )]
+        [ProducesResponseType( StatusCodes.Status204NoContent )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status400BadRequest, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status409Conflict, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status415UnsupportedMediaType, "application/problem+json" )]
         public async Task<IActionResult> Rename(
             Guid vacancyId,
             Guid stageId,
@@ -64,6 +89,15 @@ namespace PortalApi.Controllers
         }
 
         [HttpPut( "{stageId:guid}/position" )]
+        [EndpointSummary( "Переместить этап в воронке" )]
+        [EndpointDescription(
+            "Меняет позицию этапа и порядок соседних этапов."
+        )]
+        [ProducesResponseType( StatusCodes.Status204NoContent )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status400BadRequest, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status409Conflict, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status415UnsupportedMediaType, "application/problem+json" )]
         public async Task<IActionResult> Move(
             Guid vacancyId,
             Guid stageId,
@@ -78,6 +112,13 @@ namespace PortalApi.Controllers
         }
 
         [HttpDelete( "{stageId:guid}" )]
+        [EndpointSummary( "Архивировать этап" )]
+        [EndpointDescription(
+            "Этап с активными откликами нельзя архивировать до перевода этих откликов. История этапа сохраняется."
+        )]
+        [ProducesResponseType( StatusCodes.Status204NoContent )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status409Conflict, "application/problem+json" )]
         public async Task<IActionResult> Archive(
             Guid vacancyId,
             Guid stageId,

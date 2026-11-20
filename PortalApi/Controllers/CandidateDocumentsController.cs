@@ -17,11 +17,19 @@ using PortalApi.Mappings;
 namespace PortalApi.Controllers
 {
     [ApiController]
+    [Tags( "Документы кандидата" )]
     [Route( "api/candidates/{candidateId:guid}/documents" )]
     [Route( "api/me/documents" )]
     public sealed class CandidateDocumentsController( CandidateDocumentMapper mapper ) : ControllerBase
     {
         [HttpGet]
+        [EndpointSummary( "Получить список документов кандидата" )]
+        [EndpointDescription(
+            "Маршрут /api/me/documents возвращает собственные документы. Маршрут с candidateId проверяет служебный доступ к профилю."
+        )]
+        [ProducesResponseType<IReadOnlyList<CandidateDocumentDto>>( StatusCodes.Status200OK, "application/json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status400BadRequest, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
         [Authorize( Policy = nameof( PermissionName.CandidateDocumentView ) )]
         public async Task<ActionResult<IReadOnlyList<CandidateDocumentDto>>> List(
             [FromRoute] Guid? candidateId,
@@ -40,6 +48,16 @@ namespace PortalApi.Controllers
         }
 
         [HttpPost]
+        [EndpointSummary( "Загрузить документ кандидата" )]
+        [EndpointDescription(
+            "Принимает один файл PDF, PNG или JPEG до 10 МиБ и необязательную метку. Для своего профиля используйте /api/me/documents."
+        )]
+        [ProducesResponseType<CandidateDocumentDto>( StatusCodes.Status201Created, "application/json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status400BadRequest, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status409Conflict, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status415UnsupportedMediaType, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status503ServiceUnavailable, "application/problem+json" )]
         [Authorize( Policy = nameof( PermissionName.CandidateDocumentManage ) )]
         [Consumes( "multipart/form-data" )]
         [RequestSizeLimit( FileUpload.MaxBytes + 65536 )]
@@ -61,6 +79,14 @@ namespace PortalApi.Controllers
         }
 
         [HttpGet( "{fileId:guid}" )]
+        [EndpointSummary( "Скачать документ кандидата" )]
+        [EndpointDescription(
+            "Файл должен быть прикреплён к доступному профилю кандидата."
+        )]
+        [ProducesResponseType<FileStreamResult>( StatusCodes.Status200OK, "application/pdf", "image/jpeg",
+            "image/png" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status503ServiceUnavailable, "application/problem+json" )]
         [Authorize( Policy = nameof( PermissionName.CandidateDocumentView ) )]
         public async Task<IActionResult> Download(
             [FromRoute] Guid? candidateId,
@@ -85,6 +111,15 @@ namespace PortalApi.Controllers
         }
 
         [HttpDelete( "{fileId:guid}" )]
+        [EndpointSummary( "Удалить документ кандидата" )]
+        [EndpointDescription(
+            "Удалить документ может загрузивший его пользователь или администратор с доступом к профилю. При действующих ссылках возвращается 409."
+        )]
+        [ProducesResponseType( StatusCodes.Status204NoContent )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status403Forbidden, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status409Conflict, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status503ServiceUnavailable, "application/problem+json" )]
         [Authorize( Policy = nameof( PermissionName.CandidateDocumentManage ) )]
         public async Task<IActionResult> Delete(
             [FromRoute] Guid? candidateId,

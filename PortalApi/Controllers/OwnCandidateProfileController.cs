@@ -13,11 +13,18 @@ using PortalApi.Mappings;
 namespace PortalApi.Controllers
 {
     [ApiController]
+    [Tags( "Кабинет кандидата" )]
     [Route( "api/me/profile" )]
     [Authorize( Policy = nameof( PermissionName.OwnCandidateProfile ) )]
     public sealed class OwnCandidateProfileController( CandidateMapper mapper ) : ControllerBase
     {
         [HttpGet]
+        [EndpointSummary( "Получить свой профиль кандидата" )]
+        [EndpointDescription(
+            "Профиль определяется по аккаунту из access token."
+        )]
+        [ProducesResponseType<CandidateDto>( StatusCodes.Status200OK, "application/json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
         public async Task<ActionResult<CandidateDto>> Get(
             [FromServices] IQueryHandlerWithResult<GetOwnCandidateProfileQuery, CandidateResult> handler
         )
@@ -29,6 +36,14 @@ namespace PortalApi.Controllers
         }
 
         [HttpPut]
+        [EndpointSummary( "Обновить свой профиль кандидата" )]
+        [EndpointDescription(
+            "Обновляет имя, фамилию, телефон и ссылку на HH. Аватар меняется отдельным запросом."
+        )]
+        [ProducesResponseType<CandidateDto>( StatusCodes.Status200OK, "application/json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status400BadRequest, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status415UnsupportedMediaType, "application/problem+json" )]
         public async Task<ActionResult<CandidateDto>> Update(
             UpdateCandidateProfileRequest request,
             [FromServices] ICommandHandlerWithResult<UpdateOwnCandidateProfileCommand, CandidateResult> handler

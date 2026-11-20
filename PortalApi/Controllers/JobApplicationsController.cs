@@ -22,11 +22,21 @@ using PortalApi.Mappings;
 namespace PortalApi.Controllers
 {
     [ApiController]
+    [Tags( "Отклики" )]
     [Route( "api/applications" )]
     [Authorize]
     public sealed class JobApplicationsController( JobApplicationMapper mapper ) : ControllerBase
     {
         [HttpPost]
+        [EndpointSummary( "Создать отклик" )]
+        [EndpointDescription(
+            "Привязывает найденного по email кандидата к вакансии, назначает рекрутера и ментора, создаёт первый переход и чат."
+        )]
+        [ProducesResponseType<CreatedJobApplicationDto>( StatusCodes.Status201Created, "application/json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status400BadRequest, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status409Conflict, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status415UnsupportedMediaType, "application/problem+json" )]
         [Authorize( Policy = nameof( PermissionName.ApplicationManage ) )]
         public async Task<ActionResult<CreatedJobApplicationDto>> Create(
             CreateJobApplicationRequest request,
@@ -43,6 +53,11 @@ namespace PortalApi.Controllers
         }
 
         [HttpGet( "sources" )]
+        [EndpointSummary( "Получить источники откликов" )]
+        [EndpointDescription(
+            "Возвращает справочник для выбора источника при создании отклика."
+        )]
+        [ProducesResponseType<IReadOnlyList<ApplicationSourceDto>>( StatusCodes.Status200OK, "application/json" )]
         [Authorize( Policy = nameof( PermissionName.ApplicationManage ) )]
         public async Task<ActionResult<IReadOnlyList<ApplicationSourceDto>>> ListSources(
             [FromServices]
@@ -59,6 +74,12 @@ namespace PortalApi.Controllers
         }
 
         [HttpGet( "mentors" )]
+        [EndpointSummary( "Получить менторов для назначения" )]
+        [EndpointDescription(
+            "Возвращает страницу активных сотрудников с ролью Mentor."
+        )]
+        [ProducesResponseType<IReadOnlyList<CandidateMentorDto>>( StatusCodes.Status200OK, "application/json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status400BadRequest, "application/problem+json" )]
         [Authorize( Policy = nameof( PermissionName.ApplicationManage ) )]
         public async Task<ActionResult<IReadOnlyList<CandidateMentorDto>>> ListMentors(
             [FromServices]
@@ -76,6 +97,12 @@ namespace PortalApi.Controllers
         }
 
         [HttpGet]
+        [EndpointSummary( "Получить служебный список откликов" )]
+        [EndpointDescription(
+            "Возвращает доступные отклики с фильтрами по вакансии, кандидату, этапу и признаку активного отбора."
+        )]
+        [ProducesResponseType<IReadOnlyList<StaffJobApplicationSummaryDto>>( StatusCodes.Status200OK, "application/json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status400BadRequest, "application/problem+json" )]
         [Authorize( Policy = nameof( PermissionName.ApplicationView ) )]
         public async Task<ActionResult<IReadOnlyList<StaffJobApplicationSummaryDto>>> List(
             [FromServices]
@@ -105,6 +132,12 @@ namespace PortalApi.Controllers
         }
 
         [HttpGet( "~/api/vacancies/{vacancyId:guid}/kanban" )]
+        [EndpointSummary( "Получить колонки Kanban" )]
+        [EndpointDescription(
+            "Возвращает действующие этапы вакансии и число доступных активных откликов на каждом этапе."
+        )]
+        [ProducesResponseType<IReadOnlyList<KanbanColumnDto>>( StatusCodes.Status200OK, "application/json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
         [Authorize( Policy = nameof( PermissionName.ApplicationView ) )]
         public async Task<ActionResult<IReadOnlyList<KanbanColumnDto>>> GetKanban(
             Guid vacancyId,
@@ -121,6 +154,12 @@ namespace PortalApi.Controllers
         }
 
         [HttpGet( "{id:guid}" )]
+        [EndpointSummary( "Получить служебную карточку отклика" )]
+        [EndpointDescription(
+            "Возвращает историю переходов с внутренними комментариями и сведения о финальном решении."
+        )]
+        [ProducesResponseType<StaffJobApplicationDetailDto>( StatusCodes.Status200OK, "application/json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
         [Authorize( Policy = nameof( PermissionName.ApplicationView ) )]
         public async Task<ActionResult<StaffJobApplicationDetailDto>> Get(
             Guid id,
@@ -135,6 +174,13 @@ namespace PortalApi.Controllers
         }
 
         [HttpGet( "{id:guid}/notes" )]
+        [EndpointSummary( "Получить внутренние заметки" )]
+        [EndpointDescription(
+            "Возвращает страницу заметок от старых к новым. Доступ сверяется с назначением на отклик."
+        )]
+        [ProducesResponseType<IReadOnlyList<ApplicationNoteDto>>( StatusCodes.Status200OK, "application/json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status400BadRequest, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
         [Authorize( Policy = nameof( PermissionName.ApplicationView ) )]
         public async Task<ActionResult<IReadOnlyList<ApplicationNoteDto>>> ListNotes(
             Guid id,
@@ -153,6 +199,15 @@ namespace PortalApi.Controllers
         }
 
         [HttpPost( "{id:guid}/notes" )]
+        [EndpointSummary( "Добавить внутреннюю заметку" )]
+        [EndpointDescription(
+            "Принимает текст заметки. Автор и время определяются сервером. Заметки можно добавлять и после завершения отбора."
+        )]
+        [ProducesResponseType<ApplicationNoteDto>( StatusCodes.Status201Created, "application/json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status400BadRequest, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status409Conflict, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status415UnsupportedMediaType, "application/problem+json" )]
         [Authorize( Policy = nameof( PermissionName.ApplicationManage ) )]
         public async Task<ActionResult<ApplicationNoteDto>> CreateNote(
             Guid id,
@@ -169,6 +224,15 @@ namespace PortalApi.Controllers
         }
 
         [HttpPost( "{id:guid}/stage-transitions" )]
+        [EndpointSummary( "Перевести отклик на новый этап" )]
+        [EndpointDescription(
+            "Принимает ID этапа, номер текущего перехода expectedSequence и необязательный внутренний комментарий feedback. Устаревший номер или завершённый отбор дают 409."
+        )]
+        [ProducesResponseType( StatusCodes.Status204NoContent )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status400BadRequest, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status409Conflict, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status415UnsupportedMediaType, "application/problem+json" )]
         [Authorize( Policy = nameof( PermissionName.ApplicationManage ) )]
         public async Task<IActionResult> Move(
             Guid id,
@@ -189,6 +253,11 @@ namespace PortalApi.Controllers
         }
 
         [HttpGet( "rejection-reasons" )]
+        [EndpointSummary( "Получить причины отказа" )]
+        [EndpointDescription(
+            "Возвращает справочник для оформления решения об отказе."
+        )]
+        [ProducesResponseType<IReadOnlyList<RejectionReasonDto>>( StatusCodes.Status200OK, "application/json" )]
         [Authorize( Policy = nameof( PermissionName.ApplicationManage ) )]
         public async Task<ActionResult<IReadOnlyList<RejectionReasonDto>>> ListRejectionReasons(
             [FromServices]
@@ -205,6 +274,15 @@ namespace PortalApi.Controllers
         }
 
         [HttpPost( "{id:guid}/decision" )]
+        [EndpointSummary( "Завершить отбор по отклику" )]
+        [EndpointDescription(
+            "Принимает Hired или Rejected. При отказе требуется rejectionReasonId. После завершения новые переходы по этапам запрещены."
+        )]
+        [ProducesResponseType( StatusCodes.Status204NoContent )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status400BadRequest, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status409Conflict, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status415UnsupportedMediaType, "application/problem+json" )]
         [Authorize( Policy = nameof( PermissionName.ApplicationManage ) )]
         public async Task<IActionResult> Decide(
             Guid id,

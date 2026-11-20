@@ -17,11 +17,21 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace PortalApi.Controllers
 {
     [ApiController]
+    [Tags( "Приглашения" )]
     [Route( "api/invitations" )]
     [Authorize( Policy = nameof( PermissionName.CandidateInvitationManage ) )]
     public sealed class CandidateInvitationsController : ControllerBase
     {
         [HttpPost( "~/api/candidates/invitations" )]
+        [EndpointSummary( "Создать кандидата и отправить приглашение" )]
+        [EndpointDescription(
+            "Создаёт профиль и отправляет одноразовую ссылку и код на указанный email. При 503 приглашение сохранено, его можно отправить повторно по возвращённому ID."
+        )]
+        [ProducesResponseType<CandidateInvitationDto>( StatusCodes.Status201Created, "application/json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status400BadRequest, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status409Conflict, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status415UnsupportedMediaType, "application/problem+json" )]
+        [ProducesResponseType<CandidateInvitationDto>( StatusCodes.Status503ServiceUnavailable, "application/json" )]
         [EnableRateLimiting( "identity" )]
         public async Task<ActionResult<CandidateInvitationDto>> Create(
             CreateCandidateInvitationRequest request,
@@ -36,6 +46,14 @@ namespace PortalApi.Controllers
         }
 
         [HttpPost( "~/api/candidates/{candidateId:guid}/invitations" )]
+        [EndpointSummary( "Пригласить существующего кандидата" )]
+        [EndpointDescription(
+            "Отправляет одноразовую ссылку и код на email из профиля. При 503 приглашение сохранено и его можно отправить повторно."
+        )]
+        [ProducesResponseType<CandidateInvitationDto>( StatusCodes.Status201Created, "application/json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status409Conflict, "application/problem+json" )]
+        [ProducesResponseType<CandidateInvitationDto>( StatusCodes.Status503ServiceUnavailable, "application/json" )]
         [EnableRateLimiting( "identity" )]
         public async Task<ActionResult<CandidateInvitationDto>> InviteExisting(
             Guid candidateId,
@@ -50,6 +68,15 @@ namespace PortalApi.Controllers
         }
 
         [HttpPost( "{id:guid}/resend" )]
+        [EndpointSummary( "Повторно отправить приглашение" )]
+        [EndpointDescription(
+            "Выпускает новую ссылку и код взамен прежних. На повторную отправку действует интервал ожидания. При 503 новый ID пригоден для следующей отправки."
+        )]
+        [ProducesResponseType<CandidateInvitationDto>( StatusCodes.Status201Created, "application/json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status409Conflict, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status429TooManyRequests, "application/problem+json" )]
+        [ProducesResponseType<CandidateInvitationDto>( StatusCodes.Status503ServiceUnavailable, "application/json" )]
         [EnableRateLimiting( "identity" )]
         public async Task<ActionResult<CandidateInvitationDto>> Resend(
             Guid id,
@@ -64,6 +91,13 @@ namespace PortalApi.Controllers
         }
 
         [HttpPost( "{id:guid}/revoke" )]
+        [EndpointSummary( "Отозвать приглашение" )]
+        [EndpointDescription(
+            "Отозванные ссылку и код больше нельзя использовать для активации."
+        )]
+        [ProducesResponseType( StatusCodes.Status204NoContent )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status409Conflict, "application/problem+json" )]
         public async Task<IActionResult> Revoke(
             Guid id,
             [FromServices] ICommandHandler<RevokeCandidateInviteCommand> handler
@@ -75,6 +109,13 @@ namespace PortalApi.Controllers
         }
 
         [HttpPost( "activate" )]
+        [EndpointSummary( "Активировать аккаунт кандидата" )]
+        [EndpointDescription(
+            "Принимает токен из ссылки, шестизначный код из письма и пароль. Для входа после активации вызовите POST /api/auth/login."
+        )]
+        [ProducesResponseType( StatusCodes.Status204NoContent )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status400BadRequest, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status415UnsupportedMediaType, "application/problem+json" )]
         [AllowAnonymous]
         [EnableRateLimiting( "identity" )]
         public async Task<IActionResult> Activate(

@@ -14,11 +14,18 @@ using PortalApi.Mappings;
 namespace PortalApi.Controllers
 {
     [ApiController]
+    [Tags( "Подразделения" )]
     [Route( "api/departments" )]
     [Authorize( Policy = nameof( PermissionName.DepartmentManage ) )]
     public sealed class DepartmentsController( DepartmentMapper mapper ) : ControllerBase
     {
         [HttpGet]
+        [EndpointSummary( "Получить список подразделений" )]
+        [EndpointDescription(
+            "Возвращает страницу действующих подразделений."
+        )]
+        [ProducesResponseType<IReadOnlyList<DepartmentDto>>( StatusCodes.Status200OK, "application/json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status400BadRequest, "application/problem+json" )]
         public async Task<ActionResult<IReadOnlyList<DepartmentDto>>> List(
             [FromServices] IQueryHandlerWithResult<ListDepartmentsQuery, IReadOnlyList<DepartmentResult>> handler,
             [FromQuery] int offset = 0,
@@ -35,6 +42,12 @@ namespace PortalApi.Controllers
         }
 
         [HttpGet( "{id:guid}" )]
+        [EndpointSummary( "Получить подразделение" )]
+        [EndpointDescription(
+            "Возвращает карточку подразделения и идентификатор руководителя, если он назначен."
+        )]
+        [ProducesResponseType<DepartmentDto>( StatusCodes.Status200OK, "application/json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
         public async Task<ActionResult<DepartmentDto>> Get(
             Guid id,
             [FromServices] IQueryHandlerWithResult<GetDepartmentQuery, DepartmentResult> handler
@@ -46,6 +59,14 @@ namespace PortalApi.Controllers
         }
 
         [HttpPost]
+        [EndpointSummary( "Создать подразделение" )]
+        [EndpointDescription(
+            "Создаёт подразделение с указанным названием."
+        )]
+        [ProducesResponseType<DepartmentDto>( StatusCodes.Status201Created, "application/json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status400BadRequest, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status409Conflict, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status415UnsupportedMediaType, "application/problem+json" )]
         public async Task<ActionResult<DepartmentDto>> Create(
             CreateDepartmentRequest request,
             [FromServices] ICommandHandlerWithResult<CreateDepartmentCommand, DepartmentResult> handler
@@ -66,6 +87,15 @@ namespace PortalApi.Controllers
         }
 
         [HttpPut( "{id:guid}" )]
+        [EndpointSummary( "Обновить подразделение" )]
+        [EndpointDescription(
+            "Изменяет название и назначает или снимает руководителя подразделения."
+        )]
+        [ProducesResponseType<DepartmentDto>( StatusCodes.Status200OK, "application/json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status400BadRequest, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status409Conflict, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status415UnsupportedMediaType, "application/problem+json" )]
         public async Task<ActionResult<DepartmentDto>> Update(
             Guid id,
             UpdateDepartmentRequest request,
@@ -78,6 +108,13 @@ namespace PortalApi.Controllers
         }
 
         [HttpDelete( "{id:guid}" )]
+        [EndpointSummary( "Архивировать подразделение" )]
+        [EndpointDescription(
+            "Архивация недоступна при наличии зависимых действующих сотрудников или вакансий."
+        )]
+        [ProducesResponseType( StatusCodes.Status204NoContent )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status409Conflict, "application/problem+json" )]
         public async Task<IActionResult> Archive(
             Guid id,
             [FromServices] ICommandHandler<ArchiveDepartmentCommand> handler

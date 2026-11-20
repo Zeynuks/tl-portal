@@ -10,11 +10,19 @@ using Microsoft.AspNetCore.Mvc;
 namespace PortalApi.Controllers
 {
     [ApiController]
+    [Tags( "Аватар" )]
     [Route( "api/me/profile/avatar" )]
     [Authorize]
     public sealed class OwnAvatarController( AvatarService avatars ) : ControllerBase
     {
         [HttpGet]
+        [EndpointSummary( "Скачать свой аватар" )]
+        [EndpointDescription(
+            "Возвращает изображение из профиля текущего аккаунта."
+        )]
+        [ProducesResponseType<FileStreamResult>( StatusCodes.Status200OK, "image/jpeg", "image/png" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status503ServiceUnavailable, "application/problem+json" )]
         public async Task<IActionResult> Download( CancellationToken cancellationToken )
         {
             OperationResult<FileDownload> result = await avatars.DownloadAsync( ActorId, cancellationToken );
@@ -32,6 +40,16 @@ namespace PortalApi.Controllers
         }
 
         [HttpPut]
+        [EndpointSummary( "Загрузить или заменить свой аватар" )]
+        [EndpointDescription(
+            "Принимает multipart/form-data с файлом JPEG или PNG до 5 МиБ. Возвращает идентификатор сохранённого файла."
+        )]
+        [ProducesResponseType<AvatarDto>( StatusCodes.Status200OK, "application/json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status400BadRequest, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status409Conflict, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status415UnsupportedMediaType, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status503ServiceUnavailable, "application/problem+json" )]
         [Consumes( "multipart/form-data" )]
         [RequestSizeLimit( AvatarService.MaxBytes + 65536 )]
         public async Task<ActionResult<AvatarDto>> Upload(
@@ -52,6 +70,13 @@ namespace PortalApi.Controllers
         }
 
         [HttpDelete]
+        [EndpointSummary( "Удалить свой аватар" )]
+        [EndpointDescription(
+            "Снимает привязку аватара к профилям текущего аккаунта. Для профиля без аватара также возвращает 204."
+        )]
+        [ProducesResponseType( StatusCodes.Status204NoContent )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status409Conflict, "application/problem+json" )]
         public async Task<IActionResult> Remove()
         {
             OperationResult result = await avatars.RemoveAsync( ActorId );

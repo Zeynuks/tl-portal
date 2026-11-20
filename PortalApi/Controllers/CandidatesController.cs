@@ -12,11 +12,18 @@ using PortalApi.Mappings;
 namespace PortalApi.Controllers
 {
     [ApiController]
+    [Tags( "Кандидаты" )]
     [Route( "api/candidates" )]
     [Authorize( Policy = nameof( PermissionName.CandidateCatalog ) )]
     public sealed class CandidatesController( CandidateMapper mapper ) : ControllerBase
     {
         [HttpGet]
+        [EndpointSummary( "Получить список кандидатов" )]
+        [EndpointDescription(
+            "Поддерживает пагинацию и поиск по полному email."
+        )]
+        [ProducesResponseType<IReadOnlyList<CandidateDto>>( StatusCodes.Status200OK, "application/json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status400BadRequest, "application/problem+json" )]
         public async Task<ActionResult<IReadOnlyList<CandidateDto>>> List(
             [FromServices] IQueryHandlerWithResult<ListCandidatesQuery, IReadOnlyList<CandidateResult>> handler,
             [FromQuery] string? email,
@@ -33,6 +40,12 @@ namespace PortalApi.Controllers
         }
 
         [HttpGet( "{id:guid}" )]
+        [EndpointSummary( "Получить карточку кандидата" )]
+        [EndpointDescription(
+            "Возвращает профиль кандидата из каталога."
+        )]
+        [ProducesResponseType<CandidateDto>( StatusCodes.Status200OK, "application/json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
         public async Task<ActionResult<CandidateDto>> Get(
             Guid id,
             [FromServices] IQueryHandlerWithResult<GetCandidateQuery, CandidateResult> handler
@@ -44,6 +57,14 @@ namespace PortalApi.Controllers
         }
 
         [HttpPost]
+        [EndpointSummary( "Добавить кандидата в каталог" )]
+        [EndpointDescription(
+            "Создаёт профиль на указанный email. Приглашение отправляется отдельным запросом."
+        )]
+        [ProducesResponseType<CandidateDto>( StatusCodes.Status201Created, "application/json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status400BadRequest, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status409Conflict, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status415UnsupportedMediaType, "application/problem+json" )]
         public async Task<ActionResult<CandidateDto>> Create(
             CreateCandidateRequest request,
             [FromServices] ICommandHandlerWithResult<CreateCandidateCommand, CandidateResult> handler

@@ -21,11 +21,18 @@ using PortalApi.Mappings;
 namespace PortalApi.Controllers
 {
     [ApiController]
+    [Tags( "Вакансии" )]
     [Route( "api/vacancies" )]
     [Authorize( Policy = nameof( PermissionName.VacancyManage ) )]
     public sealed class VacanciesController( VacancyMapper mapper ) : ControllerBase
     {
         [HttpGet]
+        [EndpointSummary( "Получить список вакансий" )]
+        [EndpointDescription(
+            "Поддерживает поиск по названию, фильтры по статусу, подразделению и рекрутеру и пагинацию."
+        )]
+        [ProducesResponseType<IReadOnlyList<VacancyDto>>( StatusCodes.Status200OK, "application/json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status400BadRequest, "application/problem+json" )]
         public async Task<ActionResult<IReadOnlyList<VacancyDto>>> List(
             [FromServices] IQueryHandlerWithResult<ListVacanciesQuery, IReadOnlyList<VacancyResult>> handler,
             [FromQuery] string? search,
@@ -53,6 +60,12 @@ namespace PortalApi.Controllers
         }
 
         [HttpGet( "{id:guid}" )]
+        [EndpointSummary( "Получить вакансию" )]
+        [EndpointDescription(
+            "Возвращает карточку доступной вакансии с назначенными рекрутерами."
+        )]
+        [ProducesResponseType<VacancyDto>( StatusCodes.Status200OK, "application/json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
         public async Task<ActionResult<VacancyDto>> Get(
             Guid id,
             [FromServices] IQueryHandlerWithResult<GetVacancyQuery, VacancyResult> handler
@@ -64,6 +77,15 @@ namespace PortalApi.Controllers
         }
 
         [HttpPost]
+        [EndpointSummary( "Создать вакансию" )]
+        [EndpointDescription(
+            "Создаёт черновик. Если создатель — рекрутер, он автоматически назначается ответственным."
+        )]
+        [ProducesResponseType<VacancyDto>( StatusCodes.Status201Created, "application/json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status400BadRequest, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status403Forbidden, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status409Conflict, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status415UnsupportedMediaType, "application/problem+json" )]
         public async Task<ActionResult<VacancyDto>> Create(
             VacancyRequest request,
             [FromServices] ICommandHandlerWithResult<CreateVacancyCommand, VacancyResult> handler
@@ -85,6 +107,15 @@ namespace PortalApi.Controllers
         }
 
         [HttpPut( "{id:guid}" )]
+        [EndpointSummary( "Обновить карточку вакансии" )]
+        [EndpointDescription(
+            "Изменяет описание, требования, формат работы, зарплатную вилку, подразделение и руководителя."
+        )]
+        [ProducesResponseType<VacancyDto>( StatusCodes.Status200OK, "application/json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status400BadRequest, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status409Conflict, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status415UnsupportedMediaType, "application/problem+json" )]
         public async Task<ActionResult<VacancyDto>> Update(
             Guid id,
             VacancyRequest request,
@@ -98,6 +129,15 @@ namespace PortalApi.Controllers
         }
 
         [HttpPut( "{id:guid}/status" )]
+        [EndpointSummary( "Изменить статус вакансии" )]
+        [EndpointDescription(
+            "Принимает Open, Paused или Closed. Сервер проверяет допустимость перехода и состояние воронки."
+        )]
+        [ProducesResponseType( StatusCodes.Status204NoContent )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status400BadRequest, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status409Conflict, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status415UnsupportedMediaType, "application/problem+json" )]
         public async Task<IActionResult> ChangeStatus(
             Guid id,
             ChangeVacancyStatusRequest request,
@@ -118,6 +158,13 @@ namespace PortalApi.Controllers
         }
 
         [HttpGet( "{id:guid}/recruiters/available" )]
+        [EndpointSummary( "Получить рекрутеров для назначения" )]
+        [EndpointDescription(
+            "Возвращает страницу активных рекрутеров, которых можно назначить на вакансию."
+        )]
+        [ProducesResponseType<IReadOnlyList<VacancyRecruiterDto>>( StatusCodes.Status200OK, "application/json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status400BadRequest, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
         public async Task<ActionResult<IReadOnlyList<VacancyRecruiterDto>>> ListAvailableRecruiters(
             Guid id,
             [FromServices]
@@ -135,6 +182,14 @@ namespace PortalApi.Controllers
         }
 
         [HttpPut( "{id:guid}/recruiters/{employeeId:guid}" )]
+        [EndpointSummary( "Назначить рекрутера на вакансию" )]
+        [EndpointDescription(
+            "Добавляет активного сотрудника с ролью Recruiter в список ответственных."
+        )]
+        [ProducesResponseType( StatusCodes.Status204NoContent )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status400BadRequest, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status409Conflict, "application/problem+json" )]
         public async Task<IActionResult> AssignRecruiter(
             Guid id,
             Guid employeeId,
@@ -148,6 +203,13 @@ namespace PortalApi.Controllers
         }
 
         [HttpDelete( "{id:guid}/recruiters/{employeeId:guid}" )]
+        [EndpointSummary( "Снять рекрутера с вакансии" )]
+        [EndpointDescription(
+            "Сервер проверяет активные отклики, за которые отвечает этот рекрутер."
+        )]
+        [ProducesResponseType( StatusCodes.Status204NoContent )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status409Conflict, "application/problem+json" )]
         public async Task<IActionResult> RemoveRecruiter(
             Guid id,
             Guid employeeId,
@@ -161,6 +223,13 @@ namespace PortalApi.Controllers
         }
 
         [HttpDelete( "{id:guid}" )]
+        [EndpointSummary( "Архивировать вакансию" )]
+        [EndpointDescription(
+            "Активные отклики препятствуют архивации. История отбора сохраняется."
+        )]
+        [ProducesResponseType( StatusCodes.Status204NoContent )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status409Conflict, "application/problem+json" )]
         public async Task<IActionResult> Archive(
             Guid id,
             [FromServices] ICommandHandler<ArchiveVacancyCommand> handler

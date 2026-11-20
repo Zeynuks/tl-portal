@@ -11,13 +11,22 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace PortalApi.Controllers
 {
     [ApiController]
+    [Tags( "Аутентификация" )]
     [Route( "api/auth" )]
     [ResponseCache( NoStore = true, Location = ResponseCacheLocation.None )]
     public sealed class AuthController( IWebHostEnvironment environment ) : ControllerBase
     {
-        private const string _refreshCookie = "tlportal.refresh";
+        internal const string RefreshCookieName = "tlportal.refresh";
 
         [HttpPost( "login" )]
+        [EndpointSummary( "Войти в TL Portal" )]
+        [EndpointDescription(
+            "Возвращает access token и устанавливает HttpOnly-cookie с refresh token."
+        )]
+        [ProducesResponseType<SessionDto>( StatusCodes.Status200OK, "application/json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status400BadRequest, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status401Unauthorized, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status415UnsupportedMediaType, "application/problem+json" )]
         [EnableRateLimiting( "identity" )]
         public async Task<ActionResult<SessionDto>> Login(
             LoginRequest request,
@@ -31,6 +40,13 @@ namespace PortalApi.Controllers
         }
 
         [HttpPost( "refresh" )]
+        [EndpointSummary( "Обновить сессию" )]
+        [EndpointDescription(
+            "Читает cookie tlportal.refresh, заменяет refresh token и возвращает новый access token. Если заголовок Origin передан, он должен совпадать с адресом API."
+        )]
+        [ProducesResponseType<SessionDto>( StatusCodes.Status200OK, "application/json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status401Unauthorized, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status403Forbidden, "application/problem+json" )]
         [EnableRateLimiting( "identity" )]
         public async Task<ActionResult<SessionDto>> Refresh(
             [FromServices] ICommandHandlerWithResult<RefreshCommand, SessionResult> handler,
@@ -42,7 +58,7 @@ namespace PortalApi.Controllers
                 return this.ToProblem( OperationError.Forbidden );
             }
 
-            if ( !Request.Cookies.TryGetValue( _refreshCookie, out string? token ) )
+            if ( !Request.Cookies.TryGetValue( RefreshCookieName, out string? token ) )
             {
                 return this.ToProblem( OperationError.Unauthorized );
             }
@@ -53,6 +69,12 @@ namespace PortalApi.Controllers
         }
 
         [HttpPost( "logout" )]
+        [EndpointSummary( "Завершить сессию" )]
+        [EndpointDescription(
+            "Отзывает refresh-сессию и удаляет cookie. Запрос без cookie также завершается успешно. Если Origin передан, он должен совпадать с адресом API."
+        )]
+        [ProducesResponseType( StatusCodes.Status204NoContent )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status403Forbidden, "application/problem+json" )]
         public async Task<IActionResult> Logout( [FromServices] ICommandHandler<LogoutCommand> handler )
         {
             if ( !AllowsCookieRequest() )
@@ -60,12 +82,12 @@ namespace PortalApi.Controllers
                 return this.ToProblem( OperationError.Forbidden );
             }
 
-            if ( Request.Cookies.TryGetValue( _refreshCookie, out string? token ) )
+            if ( Request.Cookies.TryGetValue( RefreshCookieName, out string? token ) )
             {
                 await handler.HandleAsync( new LogoutCommand( token ) );
             }
 
-            Response.Cookies.Delete( _refreshCookie, CookieOptions() );
+            Response.Cookies.Delete( RefreshCookieName, CookieOptions() );
 
             return NoContent();
         }
@@ -80,7 +102,7 @@ namespace PortalApi.Controllers
             SessionResult session = result.Value!;
             CookieOptions options = CookieOptions();
             options.Expires = new DateTimeOffset( session.RefreshExpiresAt );
-            Response.Cookies.Append( _refreshCookie, session.RefreshToken, options );
+            Response.Cookies.Append( RefreshCookieName, session.RefreshToken, options );
 
             return Ok( mapper.ToDto( session ) );
         }

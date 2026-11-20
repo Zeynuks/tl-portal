@@ -13,11 +13,18 @@ using PortalApi.Mappings;
 namespace PortalApi.Controllers
 {
     [ApiController]
+    [Tags( "Кабинет кандидата" )]
     [Route( "api/me/applications" )]
     [Authorize( Policy = nameof( PermissionName.OwnApplicationView ) )]
     public sealed class OwnJobApplicationsController( JobApplicationMapper mapper ) : ControllerBase
     {
         [HttpGet]
+        [EndpointSummary( "Получить свои отклики" )]
+        [EndpointDescription(
+            "Возвращает страницы сводок по откликам текущего кандидата с актуальным этапом и итогом отбора."
+        )]
+        [ProducesResponseType<IReadOnlyList<JobApplicationSummaryDto>>( StatusCodes.Status200OK, "application/json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status400BadRequest, "application/problem+json" )]
         public async Task<ActionResult<IReadOnlyList<JobApplicationSummaryDto>>> List(
             [FromServices]
             IQueryHandlerWithResult<ListOwnJobApplicationsQuery, IReadOnlyList<JobApplicationSummary>> handler,
@@ -34,6 +41,12 @@ namespace PortalApi.Controllers
         }
 
         [HttpGet( "{id:guid}" )]
+        [EndpointSummary( "Получить подробности своего отклика" )]
+        [EndpointDescription(
+            "Содержит публичную историю этапов и контакты назначенных сотрудников, если их аккаунты и роли действуют."
+        )]
+        [ProducesResponseType<CandidateJobApplicationDetailDto>( StatusCodes.Status200OK, "application/json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
         public async Task<ActionResult<CandidateJobApplicationDetailDto>> Get(
             Guid id,
             [FromServices] IQueryHandlerWithResult<GetOwnJobApplicationQuery, CandidateJobApplicationDetail> handler

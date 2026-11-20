@@ -18,11 +18,18 @@ using PortalApi.Mappings;
 namespace PortalApi.Controllers
 {
     [ApiController]
+    [Tags( "Сотрудники" )]
     [Route( "api/employees" )]
     [Authorize( Policy = nameof( PermissionName.EmployeeManage ) )]
     public sealed class EmployeesController( EmployeeMapper mapper ) : ControllerBase
     {
         [HttpGet]
+        [EndpointSummary( "Получить список сотрудников" )]
+        [EndpointDescription(
+            "Возвращает страницу профилей сотрудников и назначенные им роли."
+        )]
+        [ProducesResponseType<IReadOnlyList<EmployeeDto>>( StatusCodes.Status200OK, "application/json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status400BadRequest, "application/problem+json" )]
         public async Task<ActionResult<IReadOnlyList<EmployeeDto>>> List(
             [FromServices] IQueryHandlerWithResult<ListEmployeesQuery, IReadOnlyList<EmployeeResult>> handler,
             [FromQuery] int offset = 0,
@@ -39,6 +46,12 @@ namespace PortalApi.Controllers
         }
 
         [HttpGet( "{id:guid}" )]
+        [EndpointSummary( "Получить карточку сотрудника" )]
+        [EndpointDescription(
+            "Возвращает данные сотрудника и его аккаунта."
+        )]
+        [ProducesResponseType<EmployeeDto>( StatusCodes.Status200OK, "application/json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
         public async Task<ActionResult<EmployeeDto>> Get(
             Guid id,
             [FromServices] IQueryHandlerWithResult<GetEmployeeQuery, EmployeeResult> handler
@@ -50,6 +63,14 @@ namespace PortalApi.Controllers
         }
 
         [HttpPost]
+        [EndpointSummary( "Создать сотрудника" )]
+        [EndpointDescription(
+            "Создаёт аккаунт и профиль сотрудника, привязывает его к подразделению и назначает указанные роли."
+        )]
+        [ProducesResponseType<EmployeeDto>( StatusCodes.Status201Created, "application/json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status400BadRequest, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status409Conflict, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status415UnsupportedMediaType, "application/problem+json" )]
         public async Task<ActionResult<EmployeeDto>> Create(
             CreateEmployeeRequest request,
             [FromServices] ICommandHandlerWithResult<CreateEmployeeCommand, EmployeeResult> handler
@@ -70,6 +91,15 @@ namespace PortalApi.Controllers
         }
 
         [HttpPut( "{id:guid}" )]
+        [EndpointSummary( "Обновить сотрудника" )]
+        [EndpointDescription(
+            "Изменяет профиль, подразделение и набор ролей сотрудника."
+        )]
+        [ProducesResponseType<EmployeeDto>( StatusCodes.Status200OK, "application/json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status400BadRequest, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status409Conflict, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status415UnsupportedMediaType, "application/problem+json" )]
         public async Task<ActionResult<EmployeeDto>> Update(
             Guid id,
             UpdateEmployeeRequest request,
@@ -83,6 +113,13 @@ namespace PortalApi.Controllers
         }
 
         [HttpPost( "{id:guid}/block" )]
+        [EndpointSummary( "Заблокировать аккаунт сотрудника" )]
+        [EndpointDescription(
+            "Блокировка прекращает доступ сотрудника к API и отзывает его refresh-сессии."
+        )]
+        [ProducesResponseType( StatusCodes.Status204NoContent )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status409Conflict, "application/problem+json" )]
         public async Task<IActionResult> Block(
             Guid id,
             [FromServices] ICommandHandler<BlockEmployeeCommand> handler
@@ -94,6 +131,13 @@ namespace PortalApi.Controllers
         }
 
         [HttpPost( "{id:guid}/unblock" )]
+        [EndpointSummary( "Разблокировать аккаунт сотрудника" )]
+        [EndpointDescription(
+            "Восстанавливает возможность входа в заблокированный аккаунт."
+        )]
+        [ProducesResponseType( StatusCodes.Status204NoContent )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status409Conflict, "application/problem+json" )]
         public async Task<IActionResult> Unblock(
             Guid id,
             [FromServices] ICommandHandler<UnblockEmployeeCommand> handler
@@ -105,6 +149,13 @@ namespace PortalApi.Controllers
         }
 
         [HttpDelete( "{id:guid}" )]
+        [EndpointSummary( "Архивировать сотрудника" )]
+        [EndpointDescription(
+            "Мягко удаляет аккаунт сотрудника, сохраняя ссылки из истории найма."
+        )]
+        [ProducesResponseType( StatusCodes.Status204NoContent )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status409Conflict, "application/problem+json" )]
         public async Task<IActionResult> Archive(
             Guid id,
             [FromServices] ICommandHandler<ArchiveEmployeeCommand> handler

@@ -1,6 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Threading.RateLimiting;
+using PortalApi.Documentation;
 using PortalApi.Mappings;
 using PortalApi.Security;
 using PortalApi.Realtime;
@@ -16,6 +17,7 @@ using Infrastructure.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -43,6 +45,17 @@ builder.Services.AddProblemDetails();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen( options =>
 {
+    options.SwaggerDoc( "v1", new OpenApiInfo
+    {
+        Title = "TL Portal API",
+        Version = "v1",
+        Description = "API для работы с вакансиями, кандидатами и процессом найма."
+    } );
+    options.MapType<FileStreamResult>( () => new OpenApiSchema
+    {
+        Type = "string",
+        Format = "binary"
+    } );
     options.AddSecurityDefinition( "Bearer", new OpenApiSecurityScheme
     {
         Type = SecuritySchemeType.Http,
@@ -50,6 +63,7 @@ builder.Services.AddSwaggerGen( options =>
         BearerFormat = "JWT"
     } );
     options.OperationFilter<BearerOperationFilter>();
+    options.OperationFilter<ApiDocumentationOperationFilter>();
 } );
 
 builder.Services.AddAuthentication( JwtBearerDefaults.AuthenticationScheme ).AddJwtBearer();
