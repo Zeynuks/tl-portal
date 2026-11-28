@@ -101,7 +101,8 @@ namespace PortalApi.Controllers
         [EndpointDescription(
             "Возвращает доступные отклики с фильтрами по вакансии, кандидату, этапу и признаку активного отбора."
         )]
-        [ProducesResponseType<IReadOnlyList<StaffJobApplicationSummaryDto>>( StatusCodes.Status200OK, "application/json" )]
+        [ProducesResponseType<IReadOnlyList<StaffJobApplicationSummaryDto>>( StatusCodes.Status200OK,
+            "application/json" )]
         [ProducesResponseType<ProblemDetails>( StatusCodes.Status400BadRequest, "application/problem+json" )]
         [Authorize( Policy = nameof( PermissionName.ApplicationView ) )]
         public async Task<ActionResult<IReadOnlyList<StaffJobApplicationSummaryDto>>> List(

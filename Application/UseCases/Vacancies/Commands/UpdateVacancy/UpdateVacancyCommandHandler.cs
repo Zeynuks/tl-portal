@@ -32,9 +32,9 @@ namespace Application.UseCases.Vacancies.Commands.UpdateVacancy
                 }
 
                 if ( !await departmentRepository.CanManageDepartmentAsync(
-                         details.HiringManagerEmployeeId,
-                         details.DepartmentId
-                     ) )
+                        details.HiringManagerEmployeeId,
+                        details.DepartmentId
+                    ) )
                 {
                     return OperationResult<VacancyResult>.Failure( OperationError.Invalid );
                 }

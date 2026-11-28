@@ -4,17 +4,17 @@
         <RootNamespace>PortalApi</RootNamespace>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
-      <UserSecretsId>5be236b0-091e-46ba-889e-f269b947482f</UserSecretsId>
-  </PropertyGroup>
+        <UserSecretsId>5be236b0-091e-46ba-889e-f269b947482f</UserSecretsId>
+    </PropertyGroup>
     <ItemGroup>
-        <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="9.0.9" />
+        <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="9.0.9"/>
         <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.18">
             <PrivateAssets>all</PrivateAssets>
         </PackageReference>
-        <PackageReference Include="Riok.Mapperly" Version="4.3.1" PrivateAssets="all" />
-        <PackageReference Include="Swashbuckle.AspNetCore" Version="9.0.6" />
-        <ProjectReference Include="../Application/Application.csproj" />
-        <ProjectReference Include="../Contracts/Contracts.csproj" />
-        <ProjectReference Include="../Infrastructure/Infrastructure.csproj" />
+        <PackageReference Include="Riok.Mapperly" Version="4.3.1" PrivateAssets="all"/>
+        <PackageReference Include="Swashbuckle.AspNetCore" Version="9.0.6"/>
+        <ProjectReference Include="../Application/Application.csproj"/>
+        <ProjectReference Include="../Contracts/Contracts.csproj"/>
+        <ProjectReference Include="../Infrastructure/Infrastructure.csproj"/>
     </ItemGroup>
 </Project>
