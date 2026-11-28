@@ -7,9 +7,9 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Infrastructure.Extensions
 {
-    internal static class S3ServiceCollectionExtensions
+    public static class S3ServiceCollectionExtensions
     {
-        internal static IServiceCollection AddS3Storage( this IServiceCollection services,
+        public static IServiceCollection AddS3Storage( this IServiceCollection services,
             IConfiguration configuration )
         {
             S3Options options = configuration.GetSection( "S3" ).Get<S3Options>() ?? new S3Options();

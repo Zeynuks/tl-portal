@@ -1,3 +1,4 @@
+using Infrastructure.Outbox;
 using System.Linq.Expressions;
 using Domain.Common;
 using Domain.Communication;
@@ -39,6 +40,10 @@ namespace Infrastructure.Foundation.Database
         public DbSet<StoredFile> StoredFiles => Set<StoredFile>();
         public DbSet<CandidateDocument> CandidateDocuments => Set<CandidateDocument>();
 
+        internal DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
+
+        internal DbSet<InboxReceipt> InboxReceipts => Set<InboxReceipt>();
+
         protected override void OnConfiguring( DbContextOptionsBuilder optionsBuilder )
         {
             optionsBuilder.UseSeeding( ( context, _ ) =>
@@ -57,6 +62,16 @@ namespace Infrastructure.Foundation.Database
 
         protected override void OnModelCreating( ModelBuilder modelBuilder )
         {
+            modelBuilder.Entity<OutboxMessage>().HasIndex( message => message.AvailableAt )
+                .HasFilter( "\"FailedAt\" IS NULL AND \"PublishedAt\" IS NULL" );
+            modelBuilder.Entity<OutboxMessage>().HasIndex( message => message.MessageId ).IsUnique();
+            modelBuilder.Entity<OutboxMessage>().HasIndex( message => message.PublishedAt );
+            modelBuilder.Entity<InboxReceipt>().HasKey( receipt => new
+            {
+                receipt.Consumer,
+                receipt.MessageId
+            } );
+            modelBuilder.Entity<InboxReceipt>().HasIndex( receipt => receipt.CompletedAt );
             modelBuilder.ApplyConfigurationsFromAssembly( typeof( TlPortalDbContext ).Assembly );
 
             foreach ( IMutableEntityType entity in modelBuilder.Model.GetEntityTypes() )

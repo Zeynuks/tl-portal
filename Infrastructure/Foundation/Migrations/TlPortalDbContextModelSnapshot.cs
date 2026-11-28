@@ -754,6 +754,77 @@ namespace Infrastructure.Foundation.Migrations
                 b.ToTable( "VacancyRecruiter", ( string )null );
             } );
 
+            modelBuilder.Entity( "Infrastructure.Outbox.InboxReceipt", b =>
+            {
+                b.Property<string>( "Consumer" )
+                    .HasColumnType( "text" );
+
+                b.Property<Guid>( "MessageId" )
+                    .HasColumnType( "uuid" );
+
+                b.Property<DateTime?>( "CompletedAt" )
+                    .HasColumnType( "timestamp with time zone" );
+
+                b.Property<Guid>( "LeaseId" )
+                    .HasColumnType( "uuid" );
+
+                b.Property<DateTime>( "LeaseUntil" )
+                    .HasColumnType( "timestamp with time zone" );
+
+                b.HasKey( "Consumer", "MessageId" );
+
+                b.HasIndex( "CompletedAt" );
+
+                b.ToTable( "InboxReceipts" );
+            } );
+
+            modelBuilder.Entity( "Infrastructure.Outbox.OutboxMessage", b =>
+            {
+                b.Property<string>( "Id" )
+                    .HasColumnType( "text" );
+
+                b.Property<DateTime>( "AvailableAt" )
+                    .HasColumnType( "timestamp with time zone" );
+
+                b.Property<DateTime?>( "FailedAt" )
+                    .HasColumnType( "timestamp with time zone" );
+
+                b.Property<int>( "Failures" )
+                    .HasColumnType( "integer" );
+
+                b.Property<string>( "Kind" )
+                    .IsRequired()
+                    .HasColumnType( "text" );
+
+                b.Property<string>( "LastError" )
+                    .HasColumnType( "text" );
+
+                b.Property<Guid?>( "LeaseId" )
+                    .HasColumnType( "uuid" );
+
+                b.Property<Guid>( "MessageId" )
+                    .HasColumnType( "uuid" );
+
+                b.Property<string>( "Payload" )
+                    .IsRequired()
+                    .HasColumnType( "text" );
+
+                b.Property<DateTime?>( "PublishedAt" )
+                    .HasColumnType( "timestamp with time zone" );
+
+                b.HasKey( "Id" );
+
+                b.HasIndex( "AvailableAt" )
+                    .HasFilter( "\"FailedAt\" IS NULL AND \"PublishedAt\" IS NULL" );
+
+                b.HasIndex( "MessageId" )
+                    .IsUnique();
+
+                b.HasIndex( "PublishedAt" );
+
+                b.ToTable( "OutboxMessages" );
+            } );
+
             modelBuilder.Entity( "Domain.Communication.ChatMessage", b =>
             {
                 b.HasOne( "Domain.Communication.ChatThread", null )

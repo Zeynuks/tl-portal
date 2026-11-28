@@ -37,6 +37,45 @@ services:
     ports:
       - "127.0.0.1:8080:8080"
 
+  worker:
+    build:
+      context: .
+      dockerfile: Worker/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+      minio:
+        condition: service_started
+    environment:
+      ConnectionStrings__DefaultConnection: >-
+        Host=postgres;Port=5432;Database=tlportal;Username=tlportal;Password="${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}"
+      RabbitMq__Host: rabbitmq
+      RabbitMq__Username: tlportal
+      RabbitMq__Password: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD}
+      S3__Endpoint: http://minio:9000
+      S3__Bucket: tlportal-files
+      S3__AccessKey: ${MINIO_ROOT_USER:-tlportal}
+      S3__SecretKey: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD}
+      Mailpit__Host: mailpit
+
+  rabbitmq:
+    image: rabbitmq:4.1
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: tlportal
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD}
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: [ "CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity" ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
   postgres:
     image: postgres:16
     environment:
@@ -75,3 +114,4 @@ volumes:
   frontend-node-modules:
   postgres-data:
   minio-data:
+  rabbitmq-data:

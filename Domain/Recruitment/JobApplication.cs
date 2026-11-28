@@ -80,6 +80,7 @@ namespace Domain.Recruitment
         }
 
         public Result MoveTo(
+            PipelineStage currentStage,
             PipelineStage stage,
             int expectedSequence,
             Guid changedByAccountId,
@@ -89,7 +90,8 @@ namespace Domain.Recruitment
         {
             ApplicationStageEvent? previous = _stageHistory.MaxBy( entry => entry.SequenceNumber );
             if ( Decision is not null || stage.VacancyId != VacancyId || stage.ArchivedAt is not null
-                 || previous is null || previous.SequenceNumber != expectedSequence || previous.ToStageId == stage.Id )
+                 || previous is null || previous.ToStageId != currentStage.Id ||
+                 previous.SequenceNumber != expectedSequence || previous.ToStageId == stage.Id )
             {
                 return Result.Failure( "Переход на выбранный этап недоступен." );
             }
@@ -108,6 +110,13 @@ namespace Domain.Recruitment
                     transitionFeedback
                 )
             );
+
+            if ( stage.Position > currentStage.Position )
+            {
+                RaiseDomainEvent( new JobApplicationAdvanced(
+                    Id, CandidateId, stage.Id, stage.Name, previous.SequenceNumber + 1, now
+                ) );
+            }
 
             return Result.Success();
         }

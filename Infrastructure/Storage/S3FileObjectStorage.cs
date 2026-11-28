@@ -60,6 +60,9 @@ namespace Infrastructure.Storage
             {
                 await client.DeleteObjectAsync( options.Bucket, key, cancellationToken );
             }
+            catch ( AmazonS3Exception exception ) when ( exception.ErrorCode == "NoSuchKey" )
+            {
+            }
             catch ( AmazonServiceException exception )
             {
                 throw new FileStorageException( exception );

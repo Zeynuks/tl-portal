@@ -1,3 +1,5 @@
+using Application.Interfaces;
+using Contracts.Outbox;
 using Application.CQRSInterfaces;
 using Application.UseCases.Identity;
 using Domain.Common;
@@ -10,6 +12,7 @@ namespace Application.UseCases.JobApplications.Commands.MoveJobApplication
         IJobApplicationRepository jobApplicationRepository,
         IUserRepository userRepository,
         IUnitOfWork unitOfWork,
+        IOutbox outbox,
         TimeProvider clock
     )
         : ICommandHandler<MoveJobApplicationCommand>
@@ -38,7 +41,17 @@ namespace Application.UseCases.JobApplications.Commands.MoveJobApplication
                     return OperationResult.Failure( OperationError.Invalid );
                 }
 
+                ApplicationStageEvent? previous = application.StageHistory.MaxBy( entry => entry.SequenceNumber );
+                PipelineStage? currentStage = previous is null
+                    ? null
+                    : await jobApplicationRepository.GetStageAsync( application.VacancyId, previous.ToStageId );
+                if ( currentStage is null )
+                {
+                    return OperationResult.Failure( OperationError.Conflict );
+                }
+
                 Result transition = application.MoveTo(
+                    currentStage,
                     stage,
                     command.ExpectedSequence,
                     command.ActorId,
@@ -48,6 +61,14 @@ namespace Application.UseCases.JobApplications.Commands.MoveJobApplication
                 if ( transition.IsFailure )
                 {
                     return OperationResult.Failure( OperationError.Conflict );
+                }
+
+                if ( application.DomainEvents.OfType<JobApplicationAdvanced>().SingleOrDefault() is { } advancement )
+                {
+                    outbox.Enqueue( $"advancement:{advancement.ApplicationId}:{advancement.Sequence}",
+                        new SendCandidateAdvancementEmailV1( advancement.ApplicationId, advancement.CandidateId,
+                            advancement.Sequence, advancement.StageName ) );
+                    application.ClearDomainEvents();
                 }
 
                 await unitOfWork.CommitAsync();

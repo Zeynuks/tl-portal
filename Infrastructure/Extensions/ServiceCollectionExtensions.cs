@@ -1,3 +1,4 @@
+using Infrastructure.Outbox;
 using System.Text;
 using Application;
 using Application.Interfaces;
@@ -54,6 +55,7 @@ namespace Infrastructure.Extensions
             ) );
             services.AddS3Storage( configuration );
             services.AddScoped<IUnitOfWork, UnitOfWork>();
+            services.AddScoped<IOutbox, EfOutbox>();
             services.AddScoped<IAvatarRepository, AvatarRepository>();
             services.AddScoped<IUserRepository, UserRepository>();
             services.AddScoped<IRoleRepository, RoleRepository>();

@@ -1,3 +1,4 @@
+using Contracts.Outbox;
 using Application.CQRSInterfaces;
 using Application.Interfaces;
 using Domain.Files;
@@ -8,6 +9,7 @@ namespace Application.UseCases.Files
     public sealed class AvatarService(
         IAvatarRepository avatarRepository,
         IFileObjectStorage storage,
+        IOutbox outbox,
         IUnitOfWork unitOfWork,
         TimeProvider clock,
         ILogger<AvatarService> logger
@@ -82,14 +84,14 @@ namespace Application.UseCases.Files
             return SetAvatarAsync( accountId, null );
         }
 
-        private async Task<OperationResult> SetAvatarAsync( Guid accountId, StoredFile? file )
+        private Task<OperationResult> SetAvatarAsync( Guid accountId, StoredFile? file )
         {
-            OperationResult<StoredFile[]> result = await unitOfWork.InTransactionAsync( async () =>
+            return unitOfWork.InTransactionAsync( async () =>
             {
                 AvatarProfiles profiles = await avatarRepository.GetActiveProfilesAsync( accountId );
                 if ( !profiles.Exists )
                 {
-                    return OperationResult<StoredFile[]>.Failure( OperationError.NotFound );
+                    return OperationResult.Failure( OperationError.NotFound );
                 }
 
                 Guid?[] previousIds = [ profiles.Candidate?.AvatarFileId, profiles.Employee?.AvatarFileId ];
@@ -106,7 +108,7 @@ namespace Application.UseCases.Files
 
                 if ( replacedIds.Length == 0 )
                 {
-                    return OperationResult<StoredFile[]>.Success( [ ] );
+                    return OperationResult.Success;
                 }
 
                 StoredFile[] retired = await avatarRepository.FindUnreferencedAvatarsAsync( accountId, replacedIds );
@@ -114,24 +116,13 @@ namespace Application.UseCases.Files
                 foreach ( StoredFile avatar in retired )
                 {
                     avatar.Archive( now );
+                    outbox.Enqueue( $"delete:{avatar.Id}", new DeleteStoredObjectV1( avatar.StorageKey ) );
                 }
 
                 await unitOfWork.CommitAsync();
 
-                return OperationResult<StoredFile[]>.Success( retired );
+                return OperationResult.Success;
             } );
-
-            if ( result.Error is { } error )
-            {
-                return OperationResult.Failure( error );
-            }
-
-            foreach ( StoredFile retired in result.Value! )
-            {
-                await DeleteObjectAsync( retired.StorageKey );
-            }
-
-            return OperationResult.Success;
         }
 
         private async Task DeleteObjectAsync( string storageKey )
