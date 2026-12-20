@@ -30,6 +30,9 @@ export function ConfirmDialog({
 
   return (
     <Modal
+      confirmation
+      busy={busy}
+      description={typeof description === 'string' ? description : title}
       title={title}
       onClose={handleClose}
       footer={

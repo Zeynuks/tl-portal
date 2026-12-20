@@ -1,3 +1,7 @@
+import { collectPages } from '@/api/pages'
+import { useCandidates } from '@/features/directories/viewmodel/useDirectories'
+import { Input } from '@/components/ui/input'
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -33,19 +37,12 @@ export function CandidateForm({
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
   const [hhProfileUrl, setHhProfileUrl] = useState('')
-  const [duplicates, setDuplicates] = useState<Candidate[]>([])
   const action = useAction()
-
-  async function checkDuplicate() {
-    const value = email.trim().toLowerCase()
-    if (!value) return
-    try {
-      const result = await api.candidates.list({ email: value, offset: 0, limit: 5 })
-      setDuplicates(asList(result).filter((candidate) => candidate.email.toLowerCase() === value))
-    } catch {
-      setDuplicates([])
-    }
-  }
+  const address = email.trim().toLowerCase()
+  const checkedEmail = useDebounced(address)
+  const matches = useQuery(checkedEmail === address && address.includes('@') ? address : null,
+    () => api.candidates.list({ email: address, offset: 0, limit: 5 }))
+  const duplicates = (matches.data ?? []).filter(c => c.email.toLowerCase() === address)
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -63,28 +60,27 @@ export function CandidateForm({
     <form className="stack" onSubmit={submit}>
       <div className="form-grid">
         <Field label="Имя">
-          <input className="input" required maxLength={120} value={firstName} onChange={(event) => setFirstName(event.target.value)} />
+          <Input className="input" required maxLength={120} value={firstName} onChange={(event) => setFirstName(event.target.value)} />
         </Field>
         <Field label="Фамилия">
-          <input className="input" required maxLength={120} value={lastName} onChange={(event) => setLastName(event.target.value)} />
+          <Input className="input" required maxLength={120} value={lastName} onChange={(event) => setLastName(event.target.value)} />
         </Field>
         <Field label="Email" hint="По email сервер проверяет наличие кандидата в каталоге">
-          <input
+          <Input
             className="input"
             type="email"
             required
             maxLength={254}
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            onBlur={() => void checkDuplicate()}
           />
         </Field>
         <Field label="Телефон">
-          <input className="input" type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} />
+          <Input className="input" type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} />
         </Field>
       </div>
       <Field label="Профиль на hh.ru">
-        <input className="input" type="url" placeholder="https://hh.ru/resume/..." value={hhProfileUrl} onChange={(event) => setHhProfileUrl(event.target.value)} />
+        <Input className="input" type="url" placeholder="https://hh.ru/resume/..." value={hhProfileUrl} onChange={(event) => setHhProfileUrl(event.target.value)} />
       </Field>
       {duplicates.length > 0 && (
         <Notice tone="warn">
@@ -107,18 +103,7 @@ export function CandidateForm({
 }
 
 export function CandidatesListPage() {
-  const [search, setSearch] = useState('')
-  const [limit, setLimit] = useState(30)
-  const query = useDebounced(search.trim())
-  const isExactEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(query)
-  const list = useQuery(JSON.stringify(['candidates', query, isExactEmail]), () =>
-    api.candidates.list({ email: isExactEmail ? query : undefined, offset: 0, limit: 100 }),
-  )
-  const allItems = asList(list.data)
-  const filtered = isExactEmail
-    ? allItems
-    : allItems.filter((candidate) => `${candidate.fullName} ${candidate.email} ${candidate.phone ?? ''}`.toLowerCase().includes(query.toLowerCase()))
-  const items = filtered.slice(0, limit)
+  const { search, setSearch, items, list, limit, hasMore, more } = useCandidates()
 
   return (
     <div className="stack-lg">
@@ -127,9 +112,9 @@ export function CandidatesListPage() {
         subtitle="Каталог кандидатов, которых можно связать с откликами"
         actions={<LinkButton to="/app/candidates/new">Новый кандидат</LinkButton>}
       />
-      <input
+      <Input
         className="input search"
-        placeholder="Поиск по имени, email или телефону (первые 100 записей)"
+        placeholder="Поиск по имени, email или телефону"
         value={search}
         onChange={(event) => setSearch(event.target.value)}
         aria-label="Поиск кандидатов"
@@ -139,31 +124,31 @@ export function CandidatesListPage() {
       {!list.loading && !list.error && items.length === 0 && <Empty title="Никого не нашли" />}
       {items.length > 0 && (
         <div className="table-wrap card">
-          <table className="table">
-            <thead>
-              <tr><th>Кандидат</th><th>Контакты</th><th>Статус</th></tr>
-            </thead>
-            <tbody>
+          <Table className="table">
+            <TableHeader>
+              <TableRow><TableHead>Кандидат</TableHead><TableHead>Контакты</TableHead><TableHead>Статус</TableHead></TableRow>
+            </TableHeader>
+            <TableBody>
               {items.map((candidate) => (
-                <tr key={candidate.id}>
-                  <td>
+                <TableRow key={candidate.id}>
+                  <TableCell>
                     <Link to={`/app/candidates/${candidate.id}`} className="row strong">
                       <Avatar name={candidate.fullName} size={34} />
                       {candidate.fullName}
                     </Link>
-                  </td>
-                  <td>
+                  </TableCell>
+                  <TableCell>
                     <div>{candidate.email}</div>
                     <div className="muted small">{candidate.phone ?? '—'}</div>
-                  </td>
-                  <td><Badge>{candidate.status}</Badge></td>
-                </tr>
+                  </TableCell>
+                  <TableCell><Badge>{candidate.status}</Badge></TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
-      {limit < 100 && filtered.length > limit && <MoreButton shown={items.length} limit={limit} onMore={() => setLimit((current) => Math.min(100, current + 30))} />}
+      {hasMore && <MoreButton shown={items.length} limit={limit} onMore={more} />}
     </div>
   )
 }
@@ -183,7 +168,7 @@ export function CandidateCreatePage() {
 export function CandidateDetailPage() {
   const { candidateId = '' } = useParams()
   const candidate = useQuery(`candidate:${candidateId}`, () => api.candidates.get(candidateId))
-  const applications = useQuery(`candidate-apps:${candidateId}`, () => api.applications.list({ candidateId, offset: 0, limit: 100 }))
+  const applications = useQuery(`candidate-apps:${candidateId}`, signal => collectPages(page => api.applications.list({ candidateId, ...page }), signal))
   const [invited, setInvited] = useState(false)
   const invite = useAction()
 
@@ -232,7 +217,7 @@ export function CandidateDetailPage() {
         <Card title="Отклики">
           {applications.loading && <Loading />}
           {applications.error && <ErrorBox message={applications.error} onRetry={applications.reload} />}
-          {!applications.loading && items.length === 0 && <p className="muted">Пока не добавлен ни на одну вакансию.</p>}
+          {!applications.loading && !applications.error && items.length === 0 && <p className="muted">Пока не добавлен ни на одну вакансию.</p>}
           <div className="stack-sm">
             {items.map((item) => (
               <Link key={item.id} to={`/app/applications/${item.id}`} className="list-link">

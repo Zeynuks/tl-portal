@@ -47,6 +47,7 @@ using Application.UseCases.JobApplications.Commands.CreateApplicationNote;
 using Application.UseCases.JobApplications.Queries.ListApplicationNotes;
 using Application.UseCases.JobApplications.Queries.ListApplicationSources;
 using Application.UseCases.JobApplications.Queries.ListCandidateMentors;
+using Application.UseCases.JobApplications.Commands.AddStageFeedback;
 using Application.UseCases.JobApplications.Commands.MoveJobApplication;
 using Application.UseCases.JobApplications.Commands.DecideJobApplication;
 using Application.UseCases.JobApplications.Queries.ListStaffJobApplications;
@@ -198,6 +199,10 @@ namespace Application.Extensions
             services.AddScoped<
                 IQueryHandlerWithResult<ListApplicationNotesQuery, IReadOnlyList<ApplicationNoteResult>>,
                 ListApplicationNotesQueryHandler
+            >();
+            services.AddScoped<
+                ICommandHandler<AddStageFeedbackCommand>,
+                AddStageFeedbackCommandHandler
             >();
             services.AddScoped<
                 ICommandHandler<MoveJobApplicationCommand>,

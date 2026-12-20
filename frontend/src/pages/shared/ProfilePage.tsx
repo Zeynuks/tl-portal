@@ -1,3 +1,4 @@
+import { Input } from '@/components/ui/input'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { api } from '../../api/endpoints'
@@ -36,21 +37,21 @@ function ProfileForm({ profile, onSaved }: { profile: Profile; onSaved: () => vo
     <form className="stack" onSubmit={submit}>
       <div className="form-grid">
         <Field label="Имя">
-          <input className="input" required maxLength={120} value={firstName} onChange={(event) => setFirstName(event.target.value)} />
+          <Input className="input" required maxLength={120} value={firstName} onChange={(event) => setFirstName(event.target.value)} />
         </Field>
         <Field label="Фамилия">
-          <input className="input" required maxLength={120} value={lastName} onChange={(event) => setLastName(event.target.value)} />
+          <Input className="input" required maxLength={120} value={lastName} onChange={(event) => setLastName(event.target.value)} />
         </Field>
       </div>
       <Field label="Email" hint="Меняется только через администратора">
-        <input className="input" value={profile.email ?? ''} disabled />
+        <Input className="input" value={profile.email ?? ''} disabled />
       </Field>
       <div className="form-grid">
         <Field label="Телефон">
-          <input className="input" type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} />
+          <Input className="input" type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} />
         </Field>
         <Field label="Профиль на hh.ru">
-          <input className="input" type="url" value={hhProfileUrl} onChange={(event) => setHhProfileUrl(event.target.value)} />
+          <Input className="input" type="url" value={hhProfileUrl} onChange={(event) => setHhProfileUrl(event.target.value)} />
         </Field>
       </div>
       {action.error && <Notice tone="error">{action.error}</Notice>}

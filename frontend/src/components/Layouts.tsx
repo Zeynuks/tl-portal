@@ -1,3 +1,4 @@
+import { BriefcaseBusiness, Users, ClipboardList, Settings, FileText, UserRound, type LucideIcon } from 'lucide-react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { api } from '../api/endpoints'
 import type { Role } from '../api/types'
@@ -10,6 +11,7 @@ interface NavItem {
   to: string
   label: string
   roles?: Role[]
+  icon?: LucideIcon
   exact?: boolean
   match?: string
   accent?: boolean
@@ -24,7 +26,7 @@ function PillNav({ items }: { items: NavItem[] }) {
         const active = item.to.includes('#')
           ? pathname === target && hash === `#${item.to.split('#')[1]}`
           : item.exact
-            ? pathname === target && !hash
+            ? (pathname === target && !hash) || (!!item.match && pathname.startsWith(item.match))
             : pathname === target || pathname.startsWith(item.match ?? `${target}/`)
         return (
           <Link
@@ -33,6 +35,7 @@ function PillNav({ items }: { items: NavItem[] }) {
             className={`pill${active ? ' active' : ''}${item.accent ? ' accent' : ''}`}
             aria-current={active ? 'page' : undefined}
           >
+            {item.icon && <item.icon size={18} aria-hidden />}
             {item.label}
           </Link>
         )
@@ -52,6 +55,7 @@ function Footer() {
 }
 
 function AppShell({ items, profilePath }: { items: NavItem[]; profilePath: string }) {
+  const location = useLocation()
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const isCandidate = hasAnyRole(user, ['Candidate'])
@@ -66,7 +70,7 @@ function AppShell({ items, profilePath }: { items: NavItem[]; profilePath: strin
   }
 
   return (
-    <div className="shell">
+    <div className={profilePath.startsWith('/app/') ? 'shell portal staff-shell' : 'shell portal'}>
       <header className="topbar">
         <div className="container topbar-inner">
           <Logo to={user ? homePath(user) : '/'} />
@@ -96,24 +100,24 @@ function AppShell({ items, profilePath }: { items: NavItem[]; profilePath: strin
         </div>
       </header>
       <main className="container page">
-        <Outlet />
+        <Outlet key={location.pathname} />
       </main>
-      <Footer />
+
     </div>
   )
 }
 
 const staffItems: NavItem[] = [
-  { to: '/app/vacancies', label: 'Вакансии', roles: ['Admin', 'Recruiter'] },
-  { to: '/app/candidates', label: 'Кандидаты', roles: ['Admin', 'Recruiter'] },
-  { to: '/app/applications', label: 'Отклики' },
-  { to: '/app/admin/employees', label: 'Администрирование', roles: ['Admin'], match: '/app/admin' },
+  { to: '/app/vacancies', label: 'Вакансии', icon: BriefcaseBusiness, roles: ['Admin', 'Recruiter'] },
+  { to: '/app/candidates', label: 'Кандидаты', icon: Users, roles: ['Admin', 'Recruiter'] },
+  { to: '/app/applications', label: 'Отклики', icon: ClipboardList },
+  { to: '/app/admin/employees', label: 'Администрирование', icon: Settings, roles: ['Admin'], match: '/app/admin' },
 ]
 
 const candidateItems: NavItem[] = [
-  { to: '/cabinet', label: 'Мои отклики', exact: true, match: '/cabinet/applications' },
-  { to: '/cabinet/documents', label: 'Документы' },
-  { to: '/cabinet/profile', label: 'Профиль' },
+  { to: '/cabinet', label: 'Мои отклики', icon: ClipboardList, exact: true, match: '/cabinet/applications' },
+  { to: '/cabinet/documents', label: 'Документы', icon: FileText },
+  { to: '/cabinet/profile', label: 'Профиль', icon: UserRound },
 ]
 
 export function StaffLayout() {
@@ -132,6 +136,8 @@ const publicItems: NavItem[] = [
 
 export function PublicLayout() {
   const { user } = useAuth()
+  const { pathname } = useLocation()
+  if (pathname !== '/') return <main><Outlet key={pathname} /></main>
   return (
     <div className="shell">
       <header className="topbar">

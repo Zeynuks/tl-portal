@@ -7,6 +7,7 @@ using Application.UseCases.JobApplications.Commands.CreateApplicationNote;
 using Application.UseCases.JobApplications.Queries.ListApplicationNotes;
 using Application.UseCases.JobApplications.Queries.ListApplicationSources;
 using Application.UseCases.JobApplications.Queries.ListCandidateMentors;
+using Application.UseCases.JobApplications.Commands.AddStageFeedback;
 using Application.UseCases.JobApplications.Commands.MoveJobApplication;
 using Application.UseCases.JobApplications.Commands.DecideJobApplication;
 using Application.UseCases.JobApplications.Queries.ListStaffJobApplications;
@@ -246,6 +247,31 @@ namespace PortalApi.Controllers
                 ActorId,
                 request.StageId,
                 request.ExpectedSequence,
+                request.Feedback
+            );
+            OperationResult result = await handler.HandleAsync( command );
+
+            return result.Error is { } error ? this.ToProblem( error ) : NoContent();
+        }
+
+        [HttpPost( "{id:guid}/stage-transitions/{sequence:int}/feedback" )]
+        [EndpointSummary( "Добавить внутренний комментарий к выполненному переходу" )]
+        [ProducesResponseType( StatusCodes.Status204NoContent )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status400BadRequest, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status409Conflict, "application/problem+json" )]
+        [Authorize( Policy = nameof( PermissionName.ApplicationManage ) )]
+        public async Task<IActionResult> AddStageFeedback(
+            Guid id,
+            int sequence,
+            AddStageFeedbackRequest request,
+            [FromServices] ICommandHandler<AddStageFeedbackCommand> handler
+        )
+        {
+            AddStageFeedbackCommand command = new(
+                id,
+                ActorId,
+                sequence,
                 request.Feedback
             );
             OperationResult result = await handler.HandleAsync( command );

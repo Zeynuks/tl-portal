@@ -12,6 +12,19 @@ namespace Domain.Recruitment
         public DateTime ChangedAt { get; private set; }
         public string? Feedback { get; private set; }
 
+        internal Result AddFeedback( Guid actorId, string feedback )
+        {
+            if ( FromStageId is null || ChangedByAccountId != actorId || Feedback is not null
+                 || string.IsNullOrWhiteSpace( feedback ) )
+            {
+                return Result.Failure( "Добавить комментарий к этому переходу нельзя." );
+            }
+
+            Feedback = feedback.Trim();
+
+            return Result.Success();
+        }
+
         internal static ApplicationStageEvent Create(
             Guid applicationId,
             Guid? fromStageId,

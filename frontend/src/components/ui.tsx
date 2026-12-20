@@ -1,4 +1,9 @@
-import { useEffect, useId, useRef } from 'react'
+import { Button as BaseButton } from './ui/button'
+import { Badge as BaseBadge } from './ui/badge'
+import { Field as BaseField, FieldLabel, FieldError, FieldDescription } from './ui/field'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from './ui/dialog'
+import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from './ui/alert-dialog'
+import { Children, cloneElement, isValidElement, useId, useState } from 'react'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import type { LinkProps } from 'react-router-dom'
@@ -43,7 +48,7 @@ export function Button({
   ...rest
 }: ButtonProps) {
   return (
-    <button
+    <BaseButton
       type={type}
       className={`btn btn-${variant} btn-${size} ${className}`}
       disabled={disabled || loading}
@@ -52,7 +57,7 @@ export function Button({
     >
       {loading && <span className="spinner spinner-sm" aria-hidden="true" />}
       {children}
-    </button>
+    </BaseButton>
   )
 }
 
@@ -78,12 +83,19 @@ export function Field({
   className?: string
   children: ReactNode
 }) {
+  const id = useId()
+  const descriptionId = error || hint ? id + '-message' : undefined
   return (
-    <label className={`field ${className}`}>
-      <span className="field-label">{label}</span>
-      {children}
-      {error ? <span className="field-error">{error}</span> : hint ? <span className="field-hint">{hint}</span> : null}
-    </label>
+    <BaseField className={`field ${className}`} data-invalid={!!error}>
+      <FieldLabel htmlFor={id} className="field-label">{label}</FieldLabel>
+      {Children.map(children, (child, index) =>
+        index === 0 && isValidElement<Record<string, unknown>>(child)
+          ? cloneElement(child, { id, 'aria-invalid': !!error, 'aria-describedby': descriptionId })
+          : child,
+      )}
+      {error ? <FieldError id={descriptionId} className="field-error">{error}</FieldError>
+        : hint && <FieldDescription id={descriptionId} className="field-hint">{hint}</FieldDescription>}
+    </BaseField>
   )
 }
 
@@ -139,7 +151,7 @@ export function PageHeader({
 }
 
 export function Badge({ tone = 'neutral', children }: { tone?: Tone; children: ReactNode }) {
-  return <span className={`badge badge-${tone}`}>{children}</span>
+  return <BaseBadge className={`badge badge-${tone}`}>{children}</BaseBadge>
 }
 
 export function Loading({ full, text = 'Загрузка…' }: { full?: boolean; text?: string }) {
@@ -183,113 +195,53 @@ export function Empty({ title, text, action }: { title: string; text?: string; a
   )
 }
 
-const FOCUSABLE_SELECTOR = [
-  'a[href]',
-  'button:not([disabled])',
-  'input:not([disabled]):not([type="hidden"])',
-  'select:not([disabled])',
-  'textarea:not([disabled])',
-  '[tabindex]:not([tabindex="-1"])',
-].join(',')
-
 export function Modal({
-  title,
-  onClose,
-  footer,
-  wide,
-  children,
+  title, onClose, footer, wide, children, busy = false, confirmation = false, description,
 }: {
   title: string
   onClose: () => void
   footer?: ReactNode
   wide?: boolean
   children: ReactNode
+  busy?: boolean
+  confirmation?: boolean
+  description?: string
 }) {
-  const titleId = useId()
-  const panelRef = useRef<HTMLDivElement>(null)
-  const onCloseRef = useRef(onClose)
-
-  useEffect(() => {
-    onCloseRef.current = onClose
-  }, [onClose])
-
-  useEffect(() => {
-    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    const previousOverflow = document.body.style.overflow
-    const panel = panelRef.current
-
-    document.body.style.overflow = 'hidden'
-
-    const firstFocusable = panel?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)
-    ;(firstFocusable ?? panel)?.focus()
-
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
+  const [trigger] = useState(() => document.activeElement)
+  const Root = confirmation ? AlertDialog : Dialog
+  const Title = confirmation ? AlertDialogTitle : DialogTitle
+  const Description = confirmation ? AlertDialogDescription : DialogDescription
+  const content = (
+    <>
+      <div className="modal-head">
+        <Title>{title}</Title>
+        <Description className="sr-only">{description ?? 'Заполните поля и подтвердите действие или отмените изменения.'}</Description>
+      </div>
+      <div className="modal-body" inert={busy}>{children}</div>
+      {footer && <div className="modal-foot" inert={busy}>{footer}</div>}
+    </>
+  )
+  const props = {
+    className: wide ? 'modal modal-wide' : 'modal',
+    'aria-busy': busy,
+    onCloseAutoFocus(event: Event) {
+      if (trigger instanceof HTMLElement && trigger.isConnected) {
         event.preventDefault()
-        onCloseRef.current()
-        return
+        trigger.focus()
       }
-
-      if (event.key !== 'Tab' || !panel) return
-
-      const focusable = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR))
-      if (focusable.length === 0) {
-        event.preventDefault()
-        panel.focus()
-        return
-      }
-
-      const first = focusable[0]
-      const last = focusable[focusable.length - 1]
-      const active = document.activeElement
-
-      if (event.shiftKey && (active === first || !panel.contains(active))) {
-        event.preventDefault()
-        last?.focus()
-      } else if (!event.shiftKey && (active === last || !panel.contains(active))) {
-        event.preventDefault()
-        first?.focus()
-      }
-    }
-
-    window.addEventListener('keydown', onKeyDown)
-    return () => {
-      window.removeEventListener('keydown', onKeyDown)
-      document.body.style.overflow = previousOverflow
-      previouslyFocused?.focus()
-    }
-  }, [])
+    },
+  }
 
   return (
-    <div
-      className="modal-backdrop"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose()
-      }}
-    >
-      <div
-        ref={panelRef}
-        className={wide ? 'modal modal-wide' : 'modal'}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-      >
-        <div className="modal-head">
-          <h2 id={titleId}>{title}</h2>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Закрыть">
-            ×
-          </button>
-        </div>
-        <div className="modal-body">{children}</div>
-        {footer && <div className="modal-foot">{footer}</div>}
-      </div>
-    </div>
+    <Root open onOpenChange={(open) => { if (!open && !busy) onClose() }}>
+      {confirmation
+        ? <AlertDialogContent {...props}>{content}</AlertDialogContent>
+        : <DialogContent {...props} showCloseButton={!busy}>{content}</DialogContent>}
+    </Root>
   )
 }
 
 export function Avatar({ name, fileId, isOwnProfile = false, size = 40 }: { name?: string | null; fileId?: string | null; isOwnProfile?: boolean; size?: number }) {
-  // The backend exposes only the current candidate's avatar endpoint, not a generic avatar-by-id route.
   const url = useBlobUrl(isOwnProfile ? fileId : null)
   return (
     <span className="avatar" style={{ width: size, height: size, fontSize: size * 0.38 }}>

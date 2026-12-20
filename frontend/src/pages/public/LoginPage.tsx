@@ -1,38 +1,28 @@
-import { useState } from 'react'
-import type { FormEvent } from 'react'
-import { Navigate, useLocation } from 'react-router-dom'
-import { homePath, useAuth } from '../../auth/authContext'
-import { Button, Field, Notice } from '../../components/ui'
-import { useAction } from '../../lib/hooks'
+import { Navigate } from 'react-router-dom'
+import { Input } from '@/components/ui/input'
+import { Button, Field, Notice } from '@/components/ui'
+import { useLogin } from '@/features/access/viewmodel/useLogin'
 
 export function LoginPage() {
-  const { user, login } = useAuth()
-  const location = useLocation()
-  const state = location.state as { from?: string; activated?: boolean } | null
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const action = useAction()
-
-  if (user) return <Navigate to={state?.from ?? homePath(user)} replace />
-
-  async function submit(e: FormEvent) {
-    e.preventDefault()
-    await action.run(() => login(email.trim(), password))
-  }
+  const { destination, state, email, setEmail, password, setPassword, action, submit } = useLogin()
+  if (destination) return <Navigate to={destination} replace />
 
   return (
     <div className="container-narrow auth-wrap">
       <form className="card auth-card stack" onSubmit={submit}>
-        <div>
-          <h1 className="page-title">Вход в портал</h1>
-          <p className="muted">Используйте почту, на которую пришло приглашение.</p>
-        </div>
+        <header className="flex items-center gap-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary font-semibold text-white" aria-hidden>TL</span>
+          <div>
+            <h1 className="page-title">Вход в TL Portal</h1>
+            <p className="muted small">Внутренняя система найма компании</p>
+          </div>
+        </header>
         {state?.activated && <Notice tone="success">Доступ активирован. Теперь можно войти.</Notice>}
-        <Field label="Email">
-          <input className="input" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        <Field label="Электронная почта *">
+          <Input className="input" type="email" placeholder="name@company.ru" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
         </Field>
-        <Field label="Пароль">
-          <input
+        <Field label="Пароль *">
+          <Input
             className="input"
             type="password"
             autoComplete="current-password"

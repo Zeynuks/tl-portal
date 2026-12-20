@@ -8,14 +8,14 @@ import { ActivatePage } from './pages/public/ActivatePage'
 import { LandingPage } from './pages/public/LandingPage'
 import { LoginPage } from './pages/public/LoginPage'
 import { AdminDepartmentsPage, AdminEmployeesPage, AdminRolesPage } from './pages/staff/AdminPages'
-import { ApplicationDetailPage } from './pages/staff/ApplicationDetailPage'
 import { ApplicationCreatePage, ApplicationsListPage } from './pages/staff/ApplicationsPages'
 import { CandidateCreatePage, CandidateDetailPage, CandidatesListPage } from './pages/staff/CandidatesPages'
-import { VacancyDetailPage } from './pages/staff/VacancyDetailPage'
 import { VacancyCreatePage, VacanciesListPage } from './pages/staff/VacanciesPages'
 import { ProfilePage } from './pages/shared/ProfilePage'
 import { MyApplicationDetailPage, MyApplicationsPage, MyDocumentsPage } from './pages/candidate/CabinetPages'
 
+const ApplicationDetailPage = lazy(() => import('./pages/staff/ApplicationDetailPage').then(m => ({ default: m.ApplicationDetailPage })))
+const VacancyDetailPage = lazy(() => import('./pages/staff/VacancyDetailPage').then(m => ({ default: m.VacancyDetailPage })))
 const ReportsPage = lazy(() => import('./pages/staff/ReportsPage'))
 
 function StaffHome() {
@@ -50,7 +50,7 @@ export default function App() {
           <Route element={<RequireRole allow={['Admin', 'Recruiter']} />}>
             <Route path="vacancies" element={<VacanciesListPage />} />
             <Route path="vacancies/new" element={<VacancyCreatePage />} />
-            <Route path="vacancies/:vacancyId" element={<VacancyDetailPage />} />
+            <Route path="vacancies/:vacancyId" element={<Suspense fallback={<Loading />}><VacancyDetailPage /></Suspense>} />
             <Route path="candidates" element={<CandidatesListPage />} />
             <Route path="candidates/new" element={<CandidateCreatePage />} />
             <Route path="candidates/:candidateId" element={<CandidateDetailPage />} />
@@ -65,7 +65,7 @@ export default function App() {
             />
           </Route>
           <Route path="applications" element={<ApplicationsListPage />} />
-          <Route path="applications/:applicationId" element={<ApplicationDetailPage />} />
+          <Route path="applications/:applicationId" element={<Suspense fallback={<Loading />}><ApplicationDetailPage /></Suspense>} />
           <Route element={<RequireRole allow={['Admin']} />}>
             <Route path="admin/departments" element={<AdminDepartmentsPage />} />
             <Route path="admin/employees" element={<AdminEmployeesPage />} />

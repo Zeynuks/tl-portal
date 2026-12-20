@@ -1,3 +1,4 @@
+import { Input } from '@/components/ui/input'
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { hasAnyRole, useAuth } from '../../auth/authContext'
@@ -93,7 +94,7 @@ function StagesTab({ vacancyId }: { vacancyId: string }) {
           ))}
         </ol>
         <div className="row">
-          <input
+          <Input
             className="input grow"
             placeholder="Название нового этапа"
             value={name}
@@ -175,6 +176,7 @@ export function VacancyDetailPage() {
   const vacancy = useQuery(`vacancy:${vacancyId}`, () => api.vacancies.get(vacancyId))
   const departments = useQuery(canReadDepartments ? 'departments' : null, () => api.departments.list())
   const [tab, setTab] = useState<'board' | 'about' | 'stages' | 'team'>('board')
+  const [saving, setSaving] = useState(false)
   const [editing, setEditing] = useState(false)
   const status = useAction()
 
@@ -255,9 +257,10 @@ export function VacancyDetailPage() {
       {tab === 'team' && <TeamTab vacancyId={vacancyId} />}
 
       {editing && (
-        <Modal title="Редактирование вакансии" wide onClose={() => setEditing(false)}>
+        <Modal busy={saving} title="Редактирование вакансии" wide onClose={() => setEditing(false)}>
           <VacancyForm
             initial={v}
+            onBusyChange={setSaving}
             onCancel={() => setEditing(false)}
             onSaved={() => {
               setEditing(false)
