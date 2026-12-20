@@ -1,10 +1,13 @@
+import { MessageSquare, X } from 'lucide-react'
+import type { Transition } from '@/features/kanban/model/transition'
+import { useKanban, useTransitionFeedback } from '@/features/kanban/viewmodel/useKanban'
 import { useState } from 'react'
 import type { DragEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api/endpoints'
-import type { KanbanCard, Stage } from '../api/types'
+import type { Stage } from '../api/types'
 import { formatDate } from '../lib/format'
-import { useAction, useQuery } from '../lib/hooks'
+import { useAction } from '../lib/hooks'
 import { Badge, Button, ErrorBox, Field, Loading, Modal } from './ui'
 
 export function MoveModal({
@@ -12,7 +15,6 @@ export function MoveModal({
   version,
   currentStageId,
   stages,
-  initialStageId,
   onClose,
   onMoved,
 }: {
@@ -20,12 +22,11 @@ export function MoveModal({
   version: number
   currentStageId?: string | null
   stages: Stage[]
-  initialStageId?: string
   onClose: () => void
   onMoved: () => void
 }) {
   const options = [...stages].filter((s) => !s.isArchived && s.id !== currentStageId).sort((a, b) => a.order - b.order)
-  const [toStageId, setToStageId] = useState(initialStageId ?? options[0]?.id ?? '')
+  const [toStageId, setToStageId] = useState(options[0]?.id || '')
   const [feedback, setFeedback] = useState('')
   const action = useAction()
 
@@ -43,6 +44,7 @@ export function MoveModal({
 
   return (
     <Modal
+      busy={action.busy}
       title="Перевод на другой этап"
       onClose={onClose}
       footer={
@@ -50,13 +52,13 @@ export function MoveModal({
           <Button variant="ghost" onClick={onClose}>
             Отмена
           </Button>
-          <Button onClick={submit} loading={action.busy} disabled={!toStageId}>
+          <Button form="move-stage" type="submit" loading={action.busy} disabled={!toStageId}>
             Перевести
           </Button>
         </>
       }
     >
-      <div className="stack">
+      <form id="move-stage" className="stack" onSubmit={event => { event.preventDefault(); void submit() }}>
         <Field label="Новый этап">
           <select className="select" value={toStageId} onChange={(e) => setToStageId(e.target.value)}>
             {options.map((s) => (
@@ -70,48 +72,58 @@ export function MoveModal({
           <textarea className="textarea" rows={4} value={feedback} onChange={(e) => setFeedback(e.target.value)} />
         </Field>
         {action.error && <ErrorBox message={action.error} />}
-      </div>
+      </form>
+    </Modal>
+  )
+}
+
+function FeedbackDialog({ transition, close }: { transition: Transition; close: () => void }) {
+  const form = useTransitionFeedback(transition, close)
+  return (
+    <Modal title="Комментарий к переходу" onClose={close} busy={form.busy}>
+      <form className="stack" onSubmit={event => { event.preventDefault(); void form.save() }}>
+        <p className="muted">{transition.candidateName} · {transition.from} → {transition.to}</p>
+        <Field label="Внутренний комментарий" hint="Комментарий о пройденном этапе виден только сотрудникам с доступом к отклику.">
+          <textarea className="textarea" rows={3} autoFocus required value={form.text}
+            onChange={event => form.setText(event.target.value)} />
+        </Field>
+        {form.error && <ErrorBox message={form.error} />}
+        <div className="row wrap justify-end">
+          <Button variant="secondary" onClick={close}>Пропустить</Button>
+          <Button type="submit" disabled={!form.canSave} loading={form.busy}>Сохранить комментарий</Button>
+        </div>
+      </form>
     </Modal>
   )
 }
 
 export function Kanban({ vacancyId, canMove }: { vacancyId: string; canMove: boolean }) {
-  const board = useQuery(`kanban:${vacancyId}`, () => api.vacancies.kanban(vacancyId))
+  const { board, columns, enabled, move, error, offer, editing, setPaused, dismiss, openEditor, closeEditor } =
+    useKanban(vacancyId, canMove)
   const [dragId, setDragId] = useState<string | null>(null)
   const [overStage, setOverStage] = useState<string | null>(null)
-  const [pending, setPending] = useState<{ card: KanbanCard; fromId: string; toStageId: string } | null>(null)
 
-  const columns = board.data ? [...board.data.stages].sort((a, b) => a.order - b.order) : []
-
-  function drop(e: DragEvent, stageId: string) {
-    e.preventDefault()
-    const id = dragId
+  function drop(event: DragEvent, stageId: string) {
+    event.preventDefault()
+    if (dragId) void move(dragId, stageId)
     setDragId(null)
     setOverStage(null)
-    if (!id) return
-    const source = columns.find((c) => c.cards.some((k) => k.applicationId === id))
-    const card = source?.cards.find((k) => k.applicationId === id)
-    if (source && card && source.id !== stageId) setPending({ card, fromId: source.id, toStageId: stageId })
   }
 
-  function closeModal() {
-    setPending(null)
-    board.reload()
-  }
-
-  if (board.loading) return <Loading text="Загружаем воронку…" />
-  if (board.error) return <ErrorBox message={board.error} onRetry={board.reload} />
-  if (columns.length === 0) return <p className="muted">У вакансии пока нет этапов воронки.</p>
 
   return (
     <>
+      {error && <ErrorBox message={error} />}
+      {board.loading && <Loading text="Загружаем воронку…" />}
+      {board.error && <ErrorBox message={board.error} onRetry={board.reload} />}
+      {board.data && !columns.length && <p className="muted">У вакансии пока нет этапов воронки.</p>}
       <div className="board">
         {columns.map((col) => (
           <div
             key={col.id}
             className={overStage === col.id ? 'column drop' : 'column'}
             onDragOver={(e) => {
-              if (canMove && dragId) {
+              if (enabled && dragId) {
                 e.preventDefault()
                 setOverStage(col.id)
               }
@@ -129,14 +141,18 @@ export function Kanban({ vacancyId, canMove }: { vacancyId: string; canMove: boo
                 <div
                   key={card.applicationId}
                   className={dragId === card.applicationId ? 'kcard dragging' : 'kcard'}
-                  draggable={canMove}
-                  onDragStart={() => setDragId(card.applicationId)}
+                  draggable={enabled}
+                  onDragStart={event => {
+                    event.dataTransfer.effectAllowed = 'move'
+                    event.dataTransfer.setData('text/plain', card.applicationId)
+                    setDragId(card.applicationId)
+                  }}
                   onDragEnd={() => {
                     setDragId(null)
                     setOverStage(null)
                   }}
                 >
-                  <Link to={`/app/applications/${card.applicationId}`} className="kcard-link">
+                  <Link to={`/app/applications/${card.applicationId}`} className="kcard-link" draggable={false}>
                     <span className="strong">{card.candidateName}</span>
                     <span className="muted small">
                       {card.recruiterName ? `Рекрутер: ${card.recruiterName}` : 'Отклик в работе'}
@@ -144,13 +160,18 @@ export function Kanban({ vacancyId, canMove }: { vacancyId: string; canMove: boo
                     {card.updatedAt && <span className="muted small">Обновлён {formatDate(card.updatedAt)}</span>}
                   </Link>
                   {canMove && (
-                    <Button
-                      variant="soft"
-                      size="sm"
-                      onClick={() => setPending({ card, fromId: col.id, toStageId: '' })}
+                    <select
+                      className="select"
+                      aria-label={`Перевести на другой этап · ${card.candidateName}`}
+                      disabled={!enabled || columns.length < 2}
+                      value=""
+                      onChange={event => void move(card.applicationId, event.target.value)}
                     >
-                      Перевести
-                    </Button>
+                      <option value="" disabled>Перевести на этап…</option>
+                      {columns.filter(stage => stage.id !== col.id && !stage.isArchived).map(stage => (
+                        <option key={stage.id} value={stage.id}>{stage.name}</option>
+                      ))}
+                    </select>
                   )}
                 </div>
               ))}
@@ -158,17 +179,26 @@ export function Kanban({ vacancyId, canMove }: { vacancyId: string; canMove: boo
           </div>
         ))}
       </div>
-      {pending && (
-        <MoveModal
-          applicationId={pending.card.applicationId}
-          version={pending.card.version}
-          currentStageId={pending.fromId}
-          stages={columns}
-          initialStageId={pending.toStageId || undefined}
-          onClose={closeModal}
-          onMoved={closeModal}
-        />
+      {offer && (
+        <aside
+          key={`${offer.applicationId}-${offer.sequence}`}
+          className="move-toast"
+          onMouseEnter={() => setPaused(true)}
+          onMouseLeave={() => setPaused(false)}
+          onFocus={() => setPaused(true)}
+          onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false) }}
+        >
+          <div className="flex items-start gap-3">
+            <MessageSquare className="shrink-0 text-primary" size={20} aria-hidden />
+            <p role="status">Кандидат {offer.candidateName} переведён на этап «{offer.to}». Не желаете добавить комментарий?</p>
+            <button type="button" className="icon-btn" onClick={dismiss} aria-label="Закрыть предложение">
+              <X size={18} />
+            </button>
+          </div>
+          <Button size="sm" onClick={openEditor}>Добавить комментарий</Button>
+        </aside>
       )}
+      {editing && <FeedbackDialog transition={editing} close={closeEditor} />}
     </>
   )
 }

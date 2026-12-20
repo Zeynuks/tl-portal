@@ -121,6 +121,25 @@ namespace Domain.Recruitment
             return Result.Success();
         }
 
+        public Result AddStageFeedback( int sequence, Guid actorId, string feedback )
+        {
+            ApplicationStageEvent? transition = _stageHistory.SingleOrDefault(
+                entry => entry.SequenceNumber == sequence
+            );
+            if ( transition is null )
+            {
+                return Result.Failure( "Переход не найден." );
+            }
+
+            Result result = transition.AddFeedback( actorId, feedback );
+            if ( result.IsSuccess )
+            {
+                Revision++;
+            }
+
+            return result;
+        }
+
         public Result Finalize( ApplicationOutcome outcome, Guid? reasonId, Guid decidedByAccountId, DateTime now )
         {
             if ( Decision is not null || !Enum.IsDefined( outcome )

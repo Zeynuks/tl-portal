@@ -1,3 +1,7 @@
+import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { collectPages } from '@/api/pages'
+import { Input } from '@/components/ui/input'
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
@@ -89,7 +93,7 @@ export function AdminDepartmentsPage() {
       <Card title="Подразделения">
         <div className="stack">
           <form className="row" onSubmit={add}>
-            <input className="input grow" placeholder="Название подразделения" value={name} onChange={(e) => setName(e.target.value)} />
+            <Input className="input grow" placeholder="Название подразделения" value={name} onChange={(e) => setName(e.target.value)} />
             <Button type="submit" loading={action.busy && !renaming}>
               Добавить
             </Button>
@@ -113,7 +117,7 @@ export function AdminDepartmentsPage() {
         </div>
       </Card>
       {renaming && (
-        <Modal
+        <Modal busy={action.busy}
           title="Переименование"
           onClose={() => setRenaming(null)}
           footer={
@@ -129,7 +133,7 @@ export function AdminDepartmentsPage() {
         >
           <div className="stack">
             <Field label="Название">
-              <input className="input" value={renaming.name} onChange={(e) => setRenaming({ ...renaming, name: e.target.value })} />
+              <Input className="input" value={renaming.name} onChange={(e) => setRenaming({ ...renaming, name: e.target.value })} />
             </Field>
             {action.error && <Notice tone="error">{action.error}</Notice>}
           </div>
@@ -165,23 +169,23 @@ function EmployeeCreateModal({ onClose, onCreated }: { onClose: () => void; onCr
   }
 
   return (
-    <Modal title="Новый сотрудник" onClose={onClose} wide>
+    <Modal busy={action.busy} title="Новый сотрудник" onClose={onClose} wide>
       <form className="stack" onSubmit={submit}>
         <div className="form-grid">
           <Field label="Имя">
-            <input className="input" required maxLength={120} value={firstName} onChange={(e) => setFirstName(e.target.value)} />
+            <Input className="input" required maxLength={120} value={firstName} onChange={(e) => setFirstName(e.target.value)} />
           </Field>
           <Field label="Фамилия">
-            <input className="input" required maxLength={120} value={lastName} onChange={(e) => setLastName(e.target.value)} />
+            <Input className="input" required maxLength={120} value={lastName} onChange={(e) => setLastName(e.target.value)} />
           </Field>
           <Field label="Email">
-            <input className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+            <Input className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
           </Field>
           <Field label="Временный пароль" hint="Не менее 12 символов.">
-            <input className="input" type="password" required minLength={12} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+            <Input className="input" type="password" required minLength={12} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
           </Field>
           <Field label="Телефон">
-            <input className="input" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+            <Input className="input" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
           </Field>
           <Field label="Подразделение">
             <select className="select" required value={departmentId} onChange={(e) => setDepartmentId(e.target.value)}>
@@ -220,7 +224,7 @@ function EmployeeRolesModal({ employee, onClose, onSaved }: { employee: Employee
   }
 
   return (
-    <Modal
+    <Modal busy={action.busy}
       title={`Роли: ${employee.fullName}`}
       onClose={onClose}
       footer={
@@ -239,48 +243,63 @@ function EmployeeRolesModal({ employee, onClose, onSaved }: { employee: Employee
 }
 
 export function AdminEmployeesPage() {
-  const list = useQuery('employees:all', () => api.employees.list({ offset: 0, limit: 100 }))
+  const list = useQuery('employees:all', signal => collectPages(api.employees.list, signal))
   const departments = useQuery('departments', () => api.departments.list())
   const [creating, setCreating] = useState(false)
   const [editing, setEditing] = useState<Employee | null>(null)
+  const [target, setTarget] = useState<Employee | null>(null)
   const action = useAction()
   const departmentNames = new Map(asList(departments.data).map((department) => [department.id, department.name]))
   const items = asList(list.data).map((employee) => ({ ...employee, departmentName: departmentNames.get(employee.departmentId) ?? null }))
 
   async function toggleBlock(e: Employee) {
     const result = await action.run(() => (e.isBlocked ? api.employees.unblock(e.id) : api.employees.block(e.id)))
-    if (result.ok) list.reload()
+    if (result.ok) {
+      setTarget(null)
+      list.reload()
+    }
   }
 
   return (
     <div className="stack-lg">
       <PageHeader title="Администрирование" actions={<Button onClick={() => setCreating(true)}>Новый сотрудник</Button>} />
       <AdminTabs />
-      {action.error && <Notice tone="error">{action.error}</Notice>}
+      {target && (
+        <ConfirmDialog
+          title={target.isBlocked ? 'Разблокировать сотрудника?' : 'Заблокировать сотрудника?'}
+          description={`${target.fullName} · ${target.email}`}
+          confirmLabel={target.isBlocked ? 'Разблокировать' : 'Заблокировать'}
+          danger={!target.isBlocked}
+          busy={action.busy}
+          error={action.error}
+          onClose={() => setTarget(null)}
+          onConfirm={() => void toggleBlock(target)}
+        />
+      )}
       {list.loading && <Loading />}
       {list.error && <ErrorBox message={list.error} onRetry={list.reload} />}
       {!list.loading && !list.error && items.length === 0 && <Empty title="Сотрудников пока нет" />}
-      {items.length > 0 && <p className="muted small">Показаны первые {items.length} сотрудников.</p>}
+      {items.length > 0 && <p className="muted small">Всего сотрудников — {items.length}</p>}
       {items.length > 0 && (
         <div className="table-wrap card">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Сотрудник</th>
-                <th>Роли</th>
-                <th>Подразделение</th>
-                <th>Статус</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
+          <Table className="table">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Сотрудник</TableHead>
+                <TableHead>Роли</TableHead>
+                <TableHead>Подразделение</TableHead>
+                <TableHead>Статус</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {items.map((e) => (
-                <tr key={e.id}>
-                  <td>
+                <TableRow key={e.id}>
+                  <TableCell>
                     <div className="strong">{e.fullName}</div>
                     <div className="muted small">{e.email}</div>
-                  </td>
-                  <td>
+                  </TableCell>
+                  <TableCell>
                     <div className="row wrap">
                       {e.roles.map((r) => (
                         <Badge key={r} tone="blue">
@@ -288,23 +307,23 @@ export function AdminEmployeesPage() {
                         </Badge>
                       ))}
                     </div>
-                  </td>
-                  <td>{e.departmentName ?? '—'}</td>
-                  <td>{e.isBlocked ? <Badge tone="red">Заблокирован</Badge> : <Badge tone="green">Активен</Badge>}</td>
-                  <td>
+                  </TableCell>
+                  <TableCell>{e.departmentName ?? '—'}</TableCell>
+                  <TableCell>{e.isBlocked ? <Badge tone="red">Заблокирован</Badge> : <Badge tone="green">Активен</Badge>}</TableCell>
+                  <TableCell>
                     <div className="row">
                       <Button variant="secondary" size="sm" onClick={() => setEditing(e)}>
                         Роли
                       </Button>
-                      <Button variant={e.isBlocked ? 'soft' : 'ghost'} size="sm" onClick={() => toggleBlock(e)} disabled={action.busy}>
+                      <Button variant={e.isBlocked ? 'soft' : 'ghost'} size="sm" onClick={() => { action.setError(null); setTarget(e) }} disabled={action.busy}>
                         {e.isBlocked ? 'Разблокировать' : 'Заблокировать'}
                       </Button>
                     </div>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
       {creating && (
@@ -383,22 +402,22 @@ export function AdminRolesPage() {
       {!catalog.loading && !catalog.error && permissions.length === 0 && <Empty title="Каталог разрешений пуст" />}
       {permissions.length > 0 && (
         <div className="table-wrap card">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Разрешение</th>
-                {roles.map((role) => <th key={role.code}>{roleLabels[role.code as Role] ?? role.code}</th>)}
-              </tr>
-            </thead>
-            <tbody>
+          <Table className="table">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Разрешение</TableHead>
+                {roles.map((role) => <TableHead key={role.code}>{roleLabels[role.code as Role] ?? role.code}</TableHead>)}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {permissions.map((permission) => (
-                <tr key={permission.code}>
-                  <td>
+                <TableRow key={permission.code}>
+                  <TableCell>
                     <div className="strong">{permission.description || permission.code}</div>
                     <div className="muted small">{permission.code}</div>
-                  </td>
+                  </TableCell>
                   {roles.map((role) => (
-                    <td key={role.code}>
+                    <TableCell key={role.code}>
                       <PermissionToggle
                         roleCode={role.code}
                         permissionCode={permission.code}
@@ -407,12 +426,12 @@ export function AdminRolesPage() {
                         disabled={action.busy}
                         onChange={(checked) => void toggle(role.code, permission.code, checked)}
                       />
-                    </td>
+                    </TableCell>
                   ))}
-                </tr>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
     </div>

@@ -141,7 +141,7 @@ export function Chat({ basePath, applicationId, selfId }: { basePath: string; ap
           </div>
         )}
         {olderError && <ErrorBox message={olderError} />}
-        {messages.length === 0 && <p className="muted center-text">Сообщений пока нет. Напишите первым.</p>}
+        {!query.error && messages.length === 0 && <p className="muted center-text">Сообщений пока нет. Напишите первым.</p>}
         {messages.map((m) => {
           const mine = m.senderId === selfId
           return (
@@ -181,7 +181,7 @@ export function Chat({ basePath, applicationId, selfId }: { basePath: string; ap
             {files.map((f, i) => (
               <span key={`${f.name}-${i}`} className="chip">
                 {f.name}
-                <button type="button" onClick={() => { setFiles(files.filter((_, idx) => idx !== i)); setFileError(null) }} aria-label="Убрать файл">
+                <button disabled={send.busy} type="button" onClick={() => { setFiles(files.filter((_, idx) => idx !== i)); setFileError(null) }} aria-label="Убрать файл">
                   ×
                 </button>
               </span>
@@ -192,6 +192,7 @@ export function Chat({ basePath, applicationId, selfId }: { basePath: string; ap
           <label className="icon-btn attach-btn" title="Прикрепить файл">
             📎
             <input
+              disabled={send.busy}
               type="file"
               accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
               multiple
@@ -203,13 +204,15 @@ export function Chat({ basePath, applicationId, selfId }: { basePath: string; ap
             />
           </label>
           <textarea
+            disabled={send.busy}
+            aria-label="Сообщение"
             className="textarea chat-textarea"
             rows={1}
             placeholder="Напишите сообщение…"
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault()
                 e.currentTarget.form?.requestSubmit()
               }

@@ -1,54 +1,35 @@
-import { useState } from 'react'
-import type { FormEvent } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { api } from '../../api/endpoints'
-import { Button, Field, Notice } from '../../components/ui'
-import { useAction } from '../../lib/hooks'
+import { Link } from 'react-router-dom'
+import { Input } from '@/components/ui/input'
+import { Button, Field, Notice } from '@/components/ui'
+import { useActivate } from '@/features/access/viewmodel/useActivate'
 
 export function ActivatePage() {
-  const params = useParams()
-  const [search] = useSearchParams()
-  const navigate = useNavigate()
-  const urlToken = params.token ?? search.get('token') ?? ''
-  const [tokenInput, setTokenInput] = useState('')
-  const [code, setCode] = useState('')
-  const [password, setPassword] = useState('')
-  const [confirm, setConfirm] = useState('')
-  const action = useAction()
-
-  const token = urlToken || tokenInput.trim()
-  const lengthOk = password.length >= 12 && password.length <= 128
-  const matches = password === confirm
-  const canSubmit = !!token && code.trim().length > 0 && lengthOk && matches
-
-  async function submit(e: FormEvent) {
-    e.preventDefault()
-    if (!canSubmit) return
-    const result = await action.run(() => api.auth.activate({ token, code: code.trim(), password }))
-    if (result.ok) navigate('/login', { replace: true, state: { activated: true } })
-  }
+  const { urlToken, tokenInput, setTokenInput, code, setCode, password, setPassword, confirm, setConfirm, lengthOk, matches, canSubmit, action, submit } = useActivate()
 
   return (
     <div className="container-narrow auth-wrap">
       <form className="card auth-card stack" onSubmit={submit}>
-        <div>
-          <h1 className="page-title">Активация доступа</h1>
-          <p className="muted">Введите код из письма и придумайте пароль. Регистрации нет: доступ выдаёт рекрутер.</p>
-        </div>
+        <header className="flex items-center gap-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary font-semibold text-white" aria-hidden>TL</span>
+          <div>
+            <h1 className="page-title">Активация аккаунта</h1>
+            <p className="muted small">Введите код из письма и придумайте пароль.</p>
+          </div>
+        </header>
         {!urlToken && (
           <Field label="Токен приглашения" hint="Он есть в ссылке из письма">
-            <input className="input" value={tokenInput} onChange={(e) => setTokenInput(e.target.value)} />
+            <Input className="input" value={tokenInput} onChange={(e) => setTokenInput(e.target.value)} />
           </Field>
         )}
         <Field label="Код из письма">
-          <input className="input" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} />
+          <Input className="input" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} />
         </Field>
         <Field
           label="Новый пароль"
           hint="От 12 до 128 символов"
           error={password.length > 0 && !lengthOk ? 'Пароль должен быть длиной от 12 до 128 символов' : null}
         >
-          <input
+          <Input
             className="input"
             type="password"
             autoComplete="new-password"
@@ -57,7 +38,7 @@ export function ActivatePage() {
           />
         </Field>
         <Field label="Повторите пароль" error={confirm.length > 0 && !matches ? 'Пароли не совпадают' : null}>
-          <input
+          <Input
             className="input"
             type="password"
             autoComplete="new-password"

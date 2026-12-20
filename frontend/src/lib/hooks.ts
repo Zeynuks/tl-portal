@@ -3,12 +3,13 @@ import { errorMessage } from '../api/client'
 import { api } from '../api/endpoints'
 
 interface Settled<T> {
+  tick: number
   key: string
   data?: T
   error?: string
 }
 
-export function useQuery<T>(key: string | null, fetcher: () => Promise<T>) {
+export function useQuery<T>(key: string | null, fetcher: (signal: AbortSignal) => Promise<T>) {
   const [settled, setSettled] = useState<Settled<T> | null>(null)
   const [tick, setTick] = useState(0)
   const fetcherRef = useRef(fetcher)
@@ -20,31 +21,34 @@ export function useQuery<T>(key: string | null, fetcher: () => Promise<T>) {
   useEffect(() => {
     if (key === null) return
 
-    let cancelled = false
+    const controller = new AbortController()
 
-    // Promise.resolve also captures a synchronous exception thrown by a fetcher.
     void Promise.resolve()
-      .then(() => fetcherRef.current())
+      .then(() => {
+        controller.signal.throwIfAborted()
+        return fetcherRef.current(controller.signal)
+      })
       .then(
         (data) => {
-          if (!cancelled) setSettled({ key, data })
+          if (!controller.signal.aborted) setSettled({ tick, key, data })
         },
         (error: unknown) => {
-          if (!cancelled) setSettled({ key, error: errorMessage(error) })
+          if (!controller.signal.aborted) setSettled({ tick, key, error: errorMessage(error) })
         },
       )
 
     return () => {
-      cancelled = true
+      controller.abort()
     }
   }, [key, tick])
 
   const reload = useCallback(() => setTick((t) => t + 1), [])
-  const current = settled && settled.key === key ? settled : null
+  const current = settled && settled.key === key && (settled.tick === tick || !settled.error) ? settled : null
 
   return {
     data: current?.data,
     error: current?.error ?? null,
+    refreshing: current !== null && current.tick !== tick,
     loading: key !== null && current === null,
     reload,
   }
@@ -55,24 +59,22 @@ export type ActionResult<T> = { ok: true; value: T } | { ok: false }
 export function useAction() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const activeRunsRef = useRef(0)
-  const latestRunRef = useRef(0)
+  const running = useRef(false)
 
   const run = useCallback(async <T,>(fn: () => Promise<T>): Promise<ActionResult<T>> => {
-    const runId = ++latestRunRef.current
-    activeRunsRef.current += 1
+    if (running.current) return { ok: false }
+    running.current = true
     setBusy(true)
     setError(null)
 
     try {
       return { ok: true, value: await fn() }
     } catch (reason) {
-      // An older request must not overwrite the error from a newer action.
-      if (runId === latestRunRef.current) setError(errorMessage(reason))
+      setError(errorMessage(reason))
       return { ok: false }
     } finally {
-      activeRunsRef.current = Math.max(0, activeRunsRef.current - 1)
-      setBusy(activeRunsRef.current > 0)
+      running.current = false
+      setBusy(false)
     }
   }, [])
 

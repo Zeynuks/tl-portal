@@ -9,6 +9,12 @@ namespace Contracts.JobApplicationDtos
         public string? Feedback { get; init; }
     }
 
+    public sealed class AddStageFeedbackRequest
+    {
+        [Required]
+        public string Feedback { get; init; } = null!;
+    }
+
     public sealed class DecideJobApplicationRequest
     {
         [Required]

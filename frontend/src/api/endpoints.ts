@@ -1,3 +1,4 @@
+import { collectPages } from './pages'
 import { request, requestBlob } from './client'
 import type { Query } from './client'
 import type {
@@ -309,7 +310,7 @@ export const api = {
   },
 
   departments: {
-    list: () => request<DepartmentDto[]>('/api/departments', { query: { offset: 0, limit: 100 } }),
+    list: () => collectPages(query => request<DepartmentDto[]>('/api/departments', { query })),
     get: (id: string) => request<DepartmentDto>(`/api/departments/${enc(id)}`),
     create: (name: string) => request<Department>('/api/departments', { method: 'POST', body: { name } }),
     rename: async (id: string, name: string) => {
@@ -370,7 +371,7 @@ export const api = {
     recruiters: async (id: string) => {
       const [vacancy, available] = await Promise.all([
         request<VacancyDto>(`/api/vacancies/${enc(id)}`),
-        request<VacancyRecruiterDto[]>(`/api/vacancies/${enc(id)}/recruiters/available`, { query: { offset: 0, limit: 100 } }),
+        collectPages(query => request<VacancyRecruiterDto[]>(`/api/vacancies/${enc(id)}/recruiters/available`, { query })),
       ])
       const options = new Map<string, { id: string; fullName: string }>(available.map((employee) => [
         employee.employeeId,
@@ -401,7 +402,7 @@ export const api = {
     kanban: async (id: string): Promise<KanbanBoard> => {
       const [columns, applications] = await Promise.all([
         request<KanbanColumnDto[]>(`/api/vacancies/${enc(id)}/kanban`),
-        api.applications.list({ vacancyId: id, activeOnly: true, offset: 0, limit: 100 }),
+        collectPages(page => api.applications.list({ vacancyId: id, activeOnly: true, ...page })),
       ])
       return {
         stages: columns.map((column) => ({
@@ -451,10 +452,14 @@ export const api = {
       request<CreatedApplicationDto>('/api/applications', { method: 'POST', body }),
     moveStage: (id: string, body: { stageId: string; feedback: string | null; expectedSequence: number }) =>
       request(`/api/applications/${enc(id)}/stage-transitions`, { method: 'POST', body }),
+    addStageFeedback: (id: string, sequence: number, feedback: string) =>
+      request<void>(`/api/applications/${enc(id)}/stage-transitions/${sequence}/feedback`, {
+        method: 'POST', body: { feedback },
+      }),
     decide: (id: string, body: { outcome: string; rejectionReasonId: string | null }) =>
       request(`/api/applications/${enc(id)}/decision`, { method: 'POST', body }),
-    notes: async (id: string, limit: number) =>
-      request<ApplicationNoteDto[]>(`/api/applications/${enc(id)}/notes`, { query: { offset: 0, limit: Math.min(100, limit) } }).then((items) => items.map((n) => ({
+    notes: async (id: string, offset: number, limit: number) =>
+      request<ApplicationNoteDto[]>(`/api/applications/${enc(id)}/notes`, { query: { offset, limit: Math.min(100, limit) } }).then((items) => items.map((n) => ({
         id: n.id,
         authorName: 'Сотрудник',
         body: n.body,

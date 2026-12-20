@@ -1,3 +1,7 @@
+import { collectPages } from '@/api/pages'
+import { useApplications } from '@/features/directories/viewmodel/useDirectories'
+import { Input } from '@/components/ui/input'
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, asList } from '../../api/endpoints'
@@ -17,38 +21,14 @@ import {
   Notice,
   PageHeader,
 } from '../../components/ui'
-import { isOpenOutcome, labelOf, outcomeLabel, outcomeTone, vacancyStatusLabels } from '../../lib/format'
+import { labelOf, outcomeLabel, outcomeTone, vacancyStatusLabels } from '../../lib/format'
 import { useAction, useDebounced, useQuery } from '../../lib/hooks'
 
 export function ApplicationsListPage() {
   const { user } = useAuth()
   const canCreate = hasAnyRole(user, ['Admin', 'Recruiter'])
-  const [search, setSearch] = useState('')
-  const [status, setStatus] = useState('')
-  const [vacancyId, setVacancyId] = useState('')
-  const [limit, setLimit] = useState(30)
-  const q = useDebounced(search.trim())
-  const vacancies = useQuery(canCreate ? 'vacancies-all' : null, () => api.vacancies.list({ offset: 0, limit: 100 }))
-  const list = useQuery(JSON.stringify(['applications', vacancyId, limit]), () =>
-    api.applications.list({ vacancyId: vacancyId || undefined, offset: 0, limit }),
-  )
-  const canViewEmployeeDirectory = hasAnyRole(user, ['Admin'])
-  const employees = useQuery(canViewEmployeeDirectory ? 'employees:application-list' : null, () => api.employees.list({ offset: 0, limit: 100 }))
-  const employeeById = new Map(asList(employees.data).map((employee) => [employee.id, employee.fullName]))
-  const rawItems = asList(list.data)
-  const items = rawItems
-    .filter((application) => {
-      const normalized = (application.outcome ?? '').toLowerCase()
-      if (status === 'active' && !isOpenOutcome(application.outcome)) return false
-      if (status === 'hired' && normalized !== 'hired') return false
-      if (status === 'rejected' && normalized !== 'rejected') return false
-      return !q || application.candidateName.toLowerCase().includes(q.toLowerCase())
-    })
-    .map((application) => ({
-      ...application,
-      recruiterName: application.recruiterId ? employeeById.get(application.recruiterId) ?? 'Назначен' : undefined,
-      mentorName: application.mentorId ? employeeById.get(application.mentorId) ?? 'Назначен' : undefined,
-    }))
+  const { list, vacancies, search, status, vacancyId, items, limit, hasMore, setSearch, setStatus, setVacancyId, more } =
+    useApplications(canCreate, hasAnyRole(user, ['Admin']))
 
   return (
     <div className="stack-lg">
@@ -58,15 +38,15 @@ export function ApplicationsListPage() {
         actions={canCreate ? <LinkButton to="/app/applications/new">Новый отклик</LinkButton> : undefined}
       />
       <div className="filters">
-        <input className="input" placeholder="Поиск по кандидату" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <select className="select" value={status} onChange={(e) => setStatus(e.target.value)}>
+        <Input className="input" aria-label="Поиск по кандидату" placeholder="Поиск по кандидату" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <select aria-label="Статус отклика" className="select" value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">Любой статус</option>
           <option value="active">В процессе</option>
           <option value="hired">Приняты</option>
           <option value="rejected">Отказ</option>
         </select>
         {canCreate && (
-          <select className="select" value={vacancyId} onChange={(e) => setVacancyId(e.target.value)}>
+          <select aria-label="Вакансия" className="select" value={vacancyId} onChange={(e) => setVacancyId(e.target.value)}>
             <option value="">Все вакансии</option>
             {asList(vacancies.data).map((v) => (
               <option key={v.id} value={v.id}>
@@ -82,44 +62,44 @@ export function ApplicationsListPage() {
       {!list.loading && !list.error && items.length === 0 && <Empty title="Откликов не найдено" />}
       {items.length > 0 && (
         <div className="table-wrap card">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Кандидат</th>
-                <th>Вакансия</th>
-                <th>Этап</th>
-                <th>Рекрутер / ментор</th>
-                <th>Последовательность</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table className="table">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Кандидат</TableHead>
+                <TableHead>Вакансия</TableHead>
+                <TableHead>Этап</TableHead>
+                <TableHead>Рекрутер / ментор</TableHead>
+                <TableHead>Последовательность</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {items.map((a) => (
-                <tr key={a.id}>
-                  <td>
+                <TableRow key={a.id}>
+                  <TableCell>
                     <Link to={`/app/applications/${a.id}`} className="row strong">
                       <Avatar name={a.candidateName} size={34} />
                       {a.candidateName}
                     </Link>
-                  </td>
-                  <td>{a.vacancyTitle}</td>
-                  <td>
+                  </TableCell>
+                  <TableCell>{a.vacancyTitle}</TableCell>
+                  <TableCell>
                     <div className="row wrap">
                       <span>{a.currentStageName ?? '—'}</span>
                       <Badge tone={outcomeTone(a.outcome)}>{outcomeLabel(a.outcome)}</Badge>
                     </div>
-                  </td>
-                  <td>
+                  </TableCell>
+                  <TableCell>
                     <div>{a.recruiterName ?? '—'}</div>
                     <div className="muted small">{a.mentorName ?? 'ментор не назначен'}</div>
-                  </td>
-                  <td>{a.sequenceNumber}</td>
-                </tr>
+                  </TableCell>
+                  <TableCell>{a.sequenceNumber}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
-      {limit < 100 && <MoreButton shown={rawItems.length} limit={limit} onMore={() => setLimit((l) => Math.min(100, l + 30))} />}
+      {hasMore && <MoreButton shown={items.length} limit={limit} onMore={more} />}
     </div>
   )
 }
@@ -127,7 +107,7 @@ export function ApplicationsListPage() {
 function CandidatePicker({ value, onChange }: { value: Candidate | null; onChange: (c: Candidate | null) => void }) {
   const [search, setSearch] = useState('')
   const q = useDebounced(search.trim())
-  const isExactEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(q)
+  const isExactEmail = q === search.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(q)
   const result = useQuery(isExactEmail ? `candidate-pick:${q}` : null, () =>
     api.candidates.list({ email: q, offset: 0, limit: 8 }),
   )
@@ -150,15 +130,15 @@ function CandidatePicker({ value, onChange }: { value: Candidate | null; onChang
   const found = asList(result.data)
   return (
     <div className="stack-sm">
-      <input
+      <Input
         className="input"
-        placeholder="Введите полный email кандидата"
+        aria-label="Email кандидата" placeholder="Введите полный email кандидата"
         value={search}
         onChange={(e) => setSearch(e.target.value)}
       />
       {result.loading && <Loading />}
       {result.error && <Notice tone="error">Не удалось найти кандидата: {result.error}</Notice>}
-      {isExactEmail && !result.loading && found.length === 0 && (
+      {isExactEmail && !result.loading && !result.error && found.length === 0 && (
         <p className="muted small">
           Кандидат с таким email не найден. Проверьте адрес или <Link to="/app/candidates/new">создайте кандидата</Link>
         </p>
@@ -180,14 +160,14 @@ export function ApplicationCreatePage() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const presetCandidate = params.get('candidateId')
-  const [picked, setPicked] = useState<Candidate | null>(null)
+  const [picked, setPicked] = useState<Candidate | null | undefined>(undefined)
   const [vacancyId, setVacancyId] = useState(params.get('vacancyId') ?? '')
   const preset = useQuery(presetCandidate ? `candidate:${presetCandidate}` : null, () => api.candidates.get(presetCandidate ?? ''))
-  const vacancies = useQuery('vacancies-all', () => api.vacancies.list({ offset: 0, limit: 100 }))
+  const vacancies = useQuery('vacancies-all', signal => collectPages(api.vacancies.list, signal))
   const action = useAction()
-  const candidate = picked ?? preset.data ?? null
+  const candidate = picked === undefined ? preset.data ?? null : picked
   const availableVacancies = asList(vacancies.data).filter((vacancy) => vacancy.status.toLowerCase() === 'open')
-  const presetLoading = !!presetCandidate && preset.loading && !picked
+  const presetLoading = !!presetCandidate && preset.loading && picked === undefined
 
   const selectedVacancyIsOpen = availableVacancies.some((vacancy) => vacancy.id === vacancyId)
 
@@ -203,7 +183,7 @@ export function ApplicationCreatePage() {
     <div className="container-narrow stack-lg">
       <PageHeader title="Новый отклик" back={{ to: '/app/applications', label: 'К откликам' }} subtitle="Добавьте кандидата на вакансию. Приглашение в портал можно отправить на следующем шаге." />
       <Card>
-        <div className="stack">
+        <form className="stack" onSubmit={event => { event.preventDefault(); void submit() }}>
           <Field label="Кандидат">
             {presetLoading ? <Loading /> : <CandidatePicker value={candidate} onChange={setPicked} />}
             {preset.error && <Notice tone="error">Не удалось загрузить выбранного кандидата: {preset.error}</Notice>}
@@ -229,14 +209,14 @@ export function ApplicationCreatePage() {
           </Field>
           {action.error && <Notice tone="error">{action.error}</Notice>}
           <div className="row">
-            <Button onClick={submit} loading={action.busy} disabled={!candidate || !selectedVacancyIsOpen || presetLoading || vacancies.loading}>
+            <Button type="submit" loading={action.busy} disabled={!candidate || !selectedVacancyIsOpen || presetLoading || vacancies.loading}>
               Создать отклик
             </Button>
             <LinkButton to="/app/applications" variant="ghost">
               Отмена
             </LinkButton>
           </div>
-        </div>
+        </form>
       </Card>
     </div>
   )

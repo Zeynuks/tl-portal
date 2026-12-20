@@ -1,3 +1,4 @@
+import { collectPages } from '@/api/pages'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -29,9 +30,10 @@ import { saveBlob } from '../../lib/download'
 function NotesTab({ applicationId, canWrite }: { applicationId: string; canWrite: boolean }) {
   const [limit, setLimit] = useState(50)
   const [body, setBody] = useState('')
-  const notes = useQuery(`notes:${applicationId}:${limit}`, () => api.applications.notes(applicationId, limit))
+  const notes = useQuery(`notes:${applicationId}`, signal =>
+    collectPages(({ offset, limit }) => api.applications.notes(applicationId, offset, limit), signal))
   const action = useAction()
-  const items = asList(notes.data)
+  const items = asList(notes.data).slice(0, limit)
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -48,7 +50,7 @@ function NotesTab({ applicationId, canWrite }: { applicationId: string; canWrite
       <Notice tone="info">Внутренние заметки видят только сотрудники. Кандидату они недоступны.</Notice>
       {notes.loading && <Loading />}
       {notes.error && <ErrorBox message={notes.error} onRetry={notes.reload} />}
-      {!notes.loading && items.length === 0 && <Empty title="Заметок пока нет" />}
+      {!notes.loading && !notes.error && items.length === 0 && <Empty title="Заметок пока нет" />}
       <div className="stack-sm">
         {items.map((n) => (
           <div key={n.id} className="note">
@@ -60,7 +62,7 @@ function NotesTab({ applicationId, canWrite }: { applicationId: string; canWrite
           </div>
         ))}
       </div>
-      {limit < 100 && <MoreButton shown={items.length} limit={limit} onMore={() => setLimit((l) => Math.min(100, l + 50))} />}
+      {asList(notes.data).length > limit && <MoreButton shown={items.length} limit={limit} onMore={() => setLimit((l) => l + 50)} />}
       {canWrite && (
         <form className="stack-sm" onSubmit={submit}>
           <textarea className="textarea" rows={3} placeholder="Новая заметка" value={body} onChange={(e) => setBody(e.target.value)} />
@@ -74,7 +76,7 @@ function NotesTab({ applicationId, canWrite }: { applicationId: string; canWrite
   )
 }
 
-function DecisionModal({ applicationId, onClose, onDone }: { applicationId: string; onClose: () => void; onDone: () => void }) {
+function DecisionModal({ candidateName, applicationId, onClose, onDone }: { candidateName: string; applicationId: string; onClose: () => void; onDone: () => void }) {
   const [outcome, setOutcome] = useState<'Hired' | 'Rejected'>('Hired')
   const [reasonId, setReasonId] = useState('')
   const reasons = useQuery('rejection-reasons', () => api.rejectionReasons.list())
@@ -90,7 +92,10 @@ function DecisionModal({ applicationId, onClose, onDone }: { applicationId: stri
 
   return (
     <Modal
-      title="Финальное решение"
+      confirmation
+      busy={action.busy}
+      title={`${outcome === 'Hired' ? 'Подтверждение найма' : 'Отказ кандидату'} · ${candidateName}`}
+      description="Решение завершит отбор по этому отклику."
       onClose={onClose}
       footer={
         <>
@@ -101,7 +106,7 @@ function DecisionModal({ applicationId, onClose, onDone }: { applicationId: stri
             variant={outcome === 'Rejected' ? 'danger' : 'primary'}
             onClick={submit}
             loading={action.busy}
-            disabled={outcome === 'Rejected' && list.length > 0 && !reasonId}
+            disabled={outcome === 'Rejected' && (!reasonId || reasons.loading || !!reasons.error)}
           >
             {outcome === 'Hired' ? 'Принять кандидата' : 'Отказать'}
           </Button>
@@ -119,6 +124,9 @@ function DecisionModal({ applicationId, onClose, onDone }: { applicationId: stri
             <span>Отказать</span>
           </label>
         </div>
+        {outcome === 'Rejected' && reasons.loading && <Loading />}
+        {outcome === 'Rejected' && reasons.error && <ErrorBox message={reasons.error} onRetry={reasons.reload} />}
+        {outcome === 'Rejected' && reasons.data && !list.length && <Notice tone="warn">Нет доступных причин отказа.</Notice>}
         {outcome === 'Rejected' && (
           <Field label="Причина отказа">
             <select className="select" value={reasonId} onChange={(e) => setReasonId(e.target.value)}>
@@ -292,6 +300,7 @@ export function ApplicationDetailPage() {
       )}
       {deciding && (
         <DecisionModal
+          candidateName={a.candidateName}
           applicationId={a.id}
           onClose={() => setDeciding(false)}
           onDone={() => {
