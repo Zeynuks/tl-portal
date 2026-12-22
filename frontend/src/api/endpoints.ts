@@ -6,6 +6,7 @@ import type {
   ApplicationRow,
   Candidate,
   CandidateInput,
+  InvitationState,
   CandidateMentor,
   CabinetApplication,
   ChatMessage,
@@ -43,6 +44,7 @@ function fileForm(file: File): FormData {
 }
 
 interface CandidateDto {
+  canInvite: boolean
   id: string
   email: string
   firstName: string
@@ -177,6 +179,7 @@ function fullName(firstName?: string | null, lastName?: string | null): string {
 }
 function mapCandidate(dto: CandidateDto): Candidate {
   return {
+    canInvite: dto.canInvite,
     id: dto.id,
     firstName: dto.firstName,
     lastName: dto.lastName,
@@ -337,6 +340,10 @@ export const api = {
   },
 
   vacancies: {
+    departments: () => request<{ id: string; name: string }[]>('/api/vacancies/departments'),
+    managers: (id: string) => request<{ employeeId: string; displayName: string }[]>(
+      `/api/vacancies/departments/${enc(id)}/hiring-managers`,
+    ),
     list: async (query: Query = {}) =>
       request<VacancyDto[]>('/api/vacancies', { query: { ...query, offset: Number(query.offset ?? 0), limit: Math.min(100, Number(query.limit ?? 100)) } }).then((items) => items.map(mapVacancy)),
     get: async (id: string) => mapVacancy(await request<VacancyDto>(`/api/vacancies/${enc(id)}`)),
@@ -434,6 +441,23 @@ export const api = {
         method: 'POST', body,
         errors: { 409: 'Этот email уже занят. Проверьте адрес или выберите существующего кандидата.' },
       })),
+    update: async (id: string, body: ProfileInput) =>
+      mapCandidate(await request<CandidateDto>(`/api/candidates/${enc(id)}`, { method: 'PUT', body })),
+    latest: (id: string) => request<InvitationState>(`/api/candidates/${enc(id)}/invitations/latest`, {
+      errors: { 404: 'Управлять приглашением может его автор или администратор.' },
+    }),
+    resend: (id: string) => request(`/api/invitations/${enc(id)}/resend`, {
+      method: 'POST',
+      errors: {
+        409: 'Аккаунт уже активирован или заблокирован. Обновите карточку.',
+        429: 'Между отправками должна пройти минута. Попробуйте чуть позже.',
+        503: 'Новое приглашение сохранено, но письмо не доставлено. Повторите отправку через минуту.',
+      },
+    }),
+    revoke: (id: string) => request(`/api/invitations/${enc(id)}/revoke`, {
+      method: 'POST',
+      errors: { 409: 'Кандидат уже принял приглашение. Обновите карточку.' },
+    }),
     invite: (id: string) => request(`/api/candidates/${enc(id)}/invitations`, {
       method: 'POST',
       errors: {
@@ -462,6 +486,9 @@ export const api = {
         rejectionReasonId: dto.rejectionReasonId,
       }
     },
+    recruiters: (id: string) => request<{ employeeId: string; displayName: string }[]>(
+      `/api/applications/vacancies/${enc(id)}/recruiters`,
+    ),
     sources: () => request<{ id: string; name: string }[]>('/api/applications/sources'),
     create: async (body: {
       candidateEmail: string

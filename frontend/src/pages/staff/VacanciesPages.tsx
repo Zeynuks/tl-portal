@@ -1,4 +1,3 @@
-import { collectPages } from '@/api/pages'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
 import { useVacancies } from '@/features/directories/viewmodel/useDirectories'
 import { Input } from '@/components/ui/input'
@@ -41,11 +40,7 @@ export function VacancyForm({
   onSaved: (v: Vacancy) => void
   onCancel?: () => void
 }) {
-  const { user } = useAuth()
-  const isAdmin = hasAnyRole(user, ['Admin'])
-  const departments = useQuery(isAdmin ? 'departments' : null, () => api.departments.list())
-  const employees = useQuery(isAdmin ? 'employees:vacancy-managers' : null, signal => collectPages(api.employees.list, signal))
-  const knownVacancies = useQuery(!isAdmin && !initial ? 'vacancies:known-department-manager-pairs' : null, signal => collectPages(api.vacancies.list, signal))
+  const departments = useQuery('vacancy-departments', api.vacancies.departments)
   const [title, setTitle] = useState(initial?.title ?? '')
   const [departmentId, setDepartmentId] = useState(initial?.departmentId ?? '')
   const [hiringManagerEmployeeId, setHiringManagerEmployeeId] = useState(initial?.hiringManagerEmployeeId ?? '')
@@ -56,16 +51,13 @@ export function VacancyForm({
   const [requirements, setRequirements] = useState(initial?.requirements ?? '')
   const action = useAction()
 
-  const managers = asList(employees.data).filter((employee) => employee.departmentId === departmentId && !employee.isBlocked)
-  const knownPairs = Array.from(new Map(asList(knownVacancies.data).map((vacancy) => [
-    `${vacancy.departmentId}|${vacancy.hiringManagerEmployeeId}`,
-    vacancy,
-  ])).values())
-  const canChooseOrg = isAdmin || !!initial || knownPairs.length > 0
+  const employees = useQuery(departmentId ? `managers:${departmentId}` : null, () => api.vacancies.managers(departmentId))
+  const managers = employees.data ?? []
+  const canChooseOrg = managers.some(employee => employee.employeeId === hiringManagerEmployeeId)
 
   async function submit(e: FormEvent) {
     e.preventDefault()
-    if (!departmentId || !hiringManagerEmployeeId) return
+    if (!departmentId || !canChooseOrg) return
     if (action.busy) return
     if (!title.trim()) return action.setError('Введите название вакансии')
     if (salaryFrom && salaryTo && Number(salaryFrom) > Number(salaryTo)) {
@@ -89,83 +81,46 @@ export function VacancyForm({
 
   return (
     <form className="stack" onSubmit={submit}>
-      {!isAdmin && !initial && !knownVacancies.loading && !knownVacancies.error && knownPairs.length === 0 && (
-        <Notice tone="warn">
-          API не предоставляет рекрутеру справочники подразделений и сотрудников. Для первой вакансии попросите администратора создать вакансию или назначить руководителя подразделения.
-        </Notice>
-      )}
-      {!isAdmin && initial && (
-        <Notice tone="info">
-          Подразделение и нанимающий руководитель сохранены из текущей вакансии. API не предоставляет рекрутеру доступ к справочникам для их замены.
-        </Notice>
-      )}
       <Field label="Название вакансии">
         <Input className="input" required value={title} onChange={(e) => setTitle(e.target.value)} />
       </Field>
-      {isAdmin ? (
-        <div className="form-grid">
-          <Field label="Подразделение">
-            <select
-              className="select"
-              required
-              value={departmentId}
-              onChange={(e) => {
-                setDepartmentId(e.target.value)
-                setHiringManagerEmployeeId('')
-              }}
-            >
-              <option value="">Выберите подразделение</option>
-              {asList(departments.data).map((department) => (
-                <option key={department.id} value={department.id}>{department.name}</option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Нанимающий руководитель" hint="Руководитель должен относиться к выбранному подразделению.">
-            <select
-              className="select"
-              required
-              value={hiringManagerEmployeeId}
-              onChange={(e) => setHiringManagerEmployeeId(e.target.value)}
-              disabled={!departmentId || employees.loading}
-            >
-              <option value="">Выберите сотрудника</option>
-              {managers.map((employee) => (
-                <option key={employee.id} value={employee.id}>{employee.fullName}</option>
-              ))}
-            </select>
-            {departmentId && !employees.loading && managers.length === 0 && (
-              <span className="muted small">В этом подразделении нет активных сотрудников. Добавьте сотрудника или назначьте его в подразделение.</span>
-            )}
-          </Field>
-          {departments.error && <ErrorBox message={departments.error} />}
-          {employees.error && <ErrorBox message={employees.error} />}
-        </div>
-      ) : initial ? (
-        <Field label="Подразделение / руководитель">
-          <Input className="input" value={`${initial.departmentId} / ${initial.hiringManagerEmployeeId}`} disabled />
-        </Field>
-      ) : (
-        <Field label="Подразделение и руководитель" hint="Можно выбрать только уже известную пару из вакансии, доступной вашему аккаунту.">
+      <div className="form-grid">
+        <Field label="Подразделение">
           <select
             className="select"
             required
-            value={departmentId && hiringManagerEmployeeId ? `${departmentId}|${hiringManagerEmployeeId}` : ''}
+            value={departmentId}
             onChange={(e) => {
-              const [nextDepartmentId, nextManagerId] = e.target.value.split('|')
-              setDepartmentId(nextDepartmentId ?? '')
-              setHiringManagerEmployeeId(nextManagerId ?? '')
+              setDepartmentId(e.target.value)
+              setHiringManagerEmployeeId('')
             }}
           >
-            <option value="">Выберите доступную комбинацию</option>
-            {knownPairs.map((vacancy) => (
-              <option key={`${vacancy.departmentId}|${vacancy.hiringManagerEmployeeId}`} value={`${vacancy.departmentId}|${vacancy.hiringManagerEmployeeId}`}>
-                {vacancy.title} · отдел {vacancy.departmentId.slice(0, 8)} · руководитель {vacancy.hiringManagerEmployeeId.slice(0, 8)}
-              </option>
+            <option value="">Выберите подразделение</option>
+            {asList(departments.data).map((department) => (
+              <option key={department.id} value={department.id}>{department.name}</option>
             ))}
           </select>
-          {knownVacancies.error && <ErrorBox message={knownVacancies.error} />}
         </Field>
-      )}
+        <Field label="Нанимающий руководитель" hint="Руководитель должен относиться к выбранному подразделению.">
+          <select
+            className="select"
+            required
+            value={hiringManagerEmployeeId}
+            onChange={(e) => setHiringManagerEmployeeId(e.target.value)}
+            disabled={!departmentId || employees.loading}
+          >
+            <option value="">Выберите сотрудника</option>
+            {managers.map((employee) => (
+              <option key={employee.employeeId} value={employee.employeeId}>{employee.displayName}</option>
+            ))}
+          </select>
+          {departmentId && !employees.loading && managers.length === 0 && (
+            <span className="muted small">В этом подразделении нет активных сотрудников. Добавьте сотрудника или назначьте его в подразделение.</span>
+          )}
+        </Field>
+        {departments.error && <ErrorBox message={departments.error} />}
+        {employees.error && <ErrorBox message={employees.error} />}
+      </div>
       <Field label="Формат работы">
         <select className="select" value={workFormat} onChange={(e) => setWorkFormat(e.target.value)}>
           {Object.entries(workFormatLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -187,7 +142,7 @@ export function VacancyForm({
       </Field>
       {action.error && <Notice tone="error">{action.error}</Notice>}
       <div className="row">
-        <Button type="submit" loading={action.busy} disabled={!departmentId || !hiringManagerEmployeeId || !canChooseOrg || (isAdmin && (departments.loading || employees.loading))}>
+        <Button type="submit" loading={action.busy} disabled={!departmentId || !hiringManagerEmployeeId || !canChooseOrg || departments.loading || employees.loading}>
           {initial ? 'Сохранить' : 'Создать вакансию'}
         </Button>
         {onCancel && <Button variant="ghost" onClick={onCancel}>Отмена</Button>}

@@ -1,3 +1,5 @@
+import { InvitationActions } from '@/features/candidates/view/InvitationActions'
+import { accountLabel } from '@/features/candidates/model/invitation'
 import { collectPages } from '@/api/pages'
 import { useCandidates } from '@/features/directories/viewmodel/useDirectories'
 import { Input } from '@/components/ui/input'
@@ -19,6 +21,7 @@ import {
   LinkButton,
   Loading,
   MoreButton,
+  Modal,
   Notice,
   PageHeader,
 } from '../../components/ui'
@@ -26,21 +29,23 @@ import { outcomeLabel, outcomeTone } from '../../lib/format'
 import { useAction, useDebounced, useQuery } from '../../lib/hooks'
 
 export function CandidateForm({
+  initial,
   onSaved,
   onCancel,
 }: {
+  initial?: Candidate
   onSaved: (candidate: Candidate) => void
   onCancel?: () => void
 }) {
-  const [firstName, setFirstName] = useState('')
-  const [lastName, setLastName] = useState('')
-  const [email, setEmail] = useState('')
-  const [phone, setPhone] = useState('')
-  const [hhProfileUrl, setHhProfileUrl] = useState('')
+  const [firstName, setFirstName] = useState(initial?.firstName ?? '')
+  const [lastName, setLastName] = useState(initial?.lastName ?? '')
+  const [email, setEmail] = useState(initial?.email ?? '')
+  const [phone, setPhone] = useState(initial?.phone ?? '')
+  const [hhProfileUrl, setHhProfileUrl] = useState(initial?.hhProfileUrl ?? '')
   const action = useAction()
   const address = email.trim().toLowerCase()
   const checkedEmail = useDebounced(address)
-  const matches = useQuery(checkedEmail === address && address.includes('@') ? address : null,
+  const matches = useQuery(!initial && checkedEmail === address && address.includes('@') ? address : null,
     () => api.candidates.list({ email: address, offset: 0, limit: 5 }))
   const duplicates = (matches.data ?? []).filter(c => c.email.toLowerCase() === address)
 
@@ -50,13 +55,15 @@ export function CandidateForm({
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (blocked) return
-    const result = await action.run(() => api.candidates.create({
+    const details = {
       firstName: firstName.trim(),
       lastName: lastName.trim(),
-      email: email.trim(),
       phone: phone.trim() || null,
       hhProfileUrl: hhProfileUrl.trim() || null,
-    }))
+    }
+    const result = await action.run(() => initial
+      ? api.candidates.update(initial.id, details)
+      : api.candidates.create({ ...details, email: address }))
     if (result.ok) onSaved(result.value)
   }
 
@@ -69,10 +76,11 @@ export function CandidateForm({
         <Field label="Фамилия">
           <Input className="input" required maxLength={120} value={lastName} onChange={(event) => setLastName(event.target.value)} />
         </Field>
-        <Field label="Email" hint="По email сервер проверяет наличие кандидата в каталоге">
+        <Field label="Email" hint={initial ? 'Email аккаунта изменить нельзя' : 'По email сервер проверяет наличие кандидата в каталоге'}>
           <Input
             className="input"
             type="email"
+            disabled={!!initial}
             required
             maxLength={254}
             value={email}
@@ -99,7 +107,7 @@ export function CandidateForm({
       )}
       {action.error && <Notice tone="error">{action.error}</Notice>}
       <div className="row">
-        <Button type="submit" disabled={blocked} loading={action.busy}>Создать кандидата</Button>
+        <Button type="submit" disabled={blocked} loading={action.busy}>{initial ? 'Сохранить' : 'Создать кандидата'}</Button>
         {onCancel && <Button variant="ghost" onClick={onCancel}>Отмена</Button>}
       </div>
     </form>
@@ -145,7 +153,7 @@ export function CandidatesListPage() {
                     <div>{candidate.email}</div>
                     <div className="muted small">{candidate.phone ?? '—'}</div>
                   </TableCell>
-                  <TableCell><Badge>{candidate.status}</Badge></TableCell>
+                  <TableCell><Badge>{accountLabel(candidate.status)}</Badge></TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -173,14 +181,7 @@ export function CandidateDetailPage() {
   const { candidateId = '' } = useParams()
   const candidate = useQuery(`candidate:${candidateId}`, () => api.candidates.get(candidateId))
   const applications = useQuery(`candidate-apps:${candidateId}`, signal => collectPages(page => api.applications.list({ candidateId, ...page }), signal))
-  const [invited, setInvited] = useState(false)
-  const invite = useAction()
-
-  async function sendInvite() {
-    setInvited(false)
-    const result = await invite.run(() => api.candidates.invite(candidateId))
-    if (result.ok) setInvited(true)
-  }
+  const [editing, setEditing] = useState(false)
 
   if (candidate.loading) return <Loading />
   if (candidate.error) return <ErrorBox message={candidate.error} onRetry={candidate.reload} />
@@ -196,17 +197,20 @@ export function CandidateDetailPage() {
         subtitle={person.email}
         actions={
           <>
-            <Button variant="soft" onClick={sendInvite} loading={invite.busy}>Пригласить в портал</Button>
+            <Button variant="soft" onClick={() => setEditing(true)}>Редактировать</Button>
             <LinkButton to={`/app/applications/new?candidateId=${person.id}`}>Добавить на вакансию</LinkButton>
           </>
         }
       />
-      {invite.error && <Notice tone="error">{invite.error}</Notice>}
-      {invited && (
-        <Notice tone="success">
-          Приглашение отправлено на {person.email}.
-          {import.meta.env.DEV && <> Письмо можно посмотреть в <a href="http://localhost:8025" target="_blank" rel="noreferrer">Mailpit</a>.</>}
-        </Notice>
+      <InvitationActions candidate={person} refresh={candidate.reload} />
+      {editing && (
+        <Modal title={`Редактировать профиль · ${person.fullName}`} onClose={() => setEditing(false)}>
+          <CandidateForm
+            initial={person}
+            onSaved={() => { setEditing(false); candidate.reload() }}
+            onCancel={() => setEditing(false)}
+          />
+        </Modal>
       )}
       <div className="grid-2">
         <Card title="О кандидате">
@@ -216,7 +220,7 @@ export function CandidateDetailPage() {
             <dt>Телефон</dt><dd>{person.phone ?? '—'}</dd>
             <dt>Профиль hh.ru</dt>
             <dd>{person.hhProfileUrl ? <a href={person.hhProfileUrl} target="_blank" rel="noreferrer">Открыть профиль</a> : '—'}</dd>
-            <dt>Статус</dt><dd>{person.status}</dd>
+            <dt>Статус</dt><dd>{accountLabel(person.status)}</dd>
           </dl>
         </Card>
         <Card title="Отклики">

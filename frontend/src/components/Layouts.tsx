@@ -61,7 +61,7 @@ function AppShell({ items, profilePath }: { items: NavItem[]; profilePath: strin
   const isCandidate = hasAnyRole(user, ['Candidate'])
   const profile = useQuery(user && isCandidate ? `profile:${user.id}` : null, () => api.me.profile())
   const visible = items.filter((i) => !i.roles || hasAnyRole(user, i.roles))
-  const name = profile.data?.fullName ?? user?.email ?? ''
+  const name = profile.data?.fullName ?? user?.displayName ?? ''
   const roleText = user ? user.roles.map((r) => roleLabels[r]).join(', ') : ''
 
   async function exit() {

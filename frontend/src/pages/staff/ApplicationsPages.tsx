@@ -174,10 +174,7 @@ export function ApplicationCreatePage() {
   const sources = useQuery('application-sources', api.applications.sources)
   const mentors = useQuery('application-mentors', signal => collectPages(api.applications.mentors, signal))
   const recruiters = useQuery(selectedVacancyIsOpen ? `assigned:${vacancyId}` : null,
-    async () => {
-      const vacancy = await api.vacancies.get(vacancyId)
-      return vacancy.recruiterEmployeeIds.map(id => ({ id, fullName: vacancy.recruiterEmployeeIds.length === 1 ? 'Назначенный рекрутер' : `Рекрутер (${id.slice(0, 8)})` }))
-    })
+    () => api.applications.recruiters(vacancyId))
   const [sourceId, setSourceId] = useState('')
   const [mentorEmployeeId, setMentor] = useState('')
   const [recruiterEmployeeId, setRecruiter] = useState('')
@@ -186,7 +183,7 @@ export function ApplicationCreatePage() {
   const duplicate = existing.data?.[0]
   const ready = !existing.loading && !duplicate && selectedVacancyIsOpen && sources.data?.some(s => s.id === sourceId)
     && mentors.data?.some(m => m.employeeId === mentorEmployeeId)
-    && recruiters.data?.some(r => r.id === recruiterEmployeeId)
+    && recruiters.data?.some(r => r.employeeId === recruiterEmployeeId)
 
   async function submit() {
     if (!candidate || !ready || action.busy) return
@@ -245,7 +242,7 @@ export function ApplicationCreatePage() {
           <Field label="Ответственный рекрутер">
             <select className="select" value={recruiterEmployeeId} onChange={event => setRecruiter(event.target.value)} disabled={!recruiters.data?.length}>
               <option value="">{recruiters.loading ? 'Загрузка…' : 'Выберите из списка'}</option>
-              {recruiters.data?.map(item => <option key={item.id} value={item.id}>{item.fullName}</option>)}
+              {recruiters.data?.map(item => <option key={item.employeeId} value={item.employeeId}>{item.displayName}</option>)}
             </select>
             {recruiters.data?.length === 0 && <span className="muted small">На вакансию не назначен рекрутер</span>}
             {recruiters.error && <ErrorBox message={recruiters.error} onRetry={recruiters.reload} />}

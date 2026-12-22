@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { ApiError, errorMessage, refreshSession, request, setAuthLostHandler, tokenStore } from '../api/client'
-import { AuthContext, userFromToken } from './authContext'
+import { errorMessage, refreshSession, request, setAuthLostHandler, tokenStore } from '../api/client'
+import { AuthContext } from './authContext'
 import type { AuthContextValue, AuthUser } from './authContext'
 
 interface State {
@@ -10,57 +10,9 @@ interface State {
   error: string | null
 }
 
-/**
- * Проверяет endpoint, доступ к которому ограничен конкретным разрешением.
- * 403 — ожидаемый ответ для роли без разрешения.
- * 404 разрешаем считать успешной проверкой только для профиля кандидата:
- * endpoint защищён OwnCandidateProfile, а 404 может означать отсутствие профиля.
- */
-async function canAccess(path: string, notFoundMeansAllowed = false): Promise<boolean> {
-  try {
-    await request<unknown>(path)
-    return true
-  } catch (error) {
-    if (error instanceof ApiError) {
-      if (error.status === 403) return false
-      if (notFoundMeansAllowed && error.status === 404) return true
-    }
-    throw error
-  }
-}
-
-/**
- * В текущем API нет endpoint-а, возвращающего роли текущего аккаунта.
- * Поэтому определяем роль по уже существующим permission endpoint-ам.
- */
-async function resolveUser(token: string, fallbackEmail = ''): Promise<AuthUser> {
-  const user = userFromToken(token, fallbackEmail)
-  if (!user) throw new Error('Сервер вернул некорректный access token.')
-
-  // RolePermissionsController дополнительно проверяет роль Admin внутри сервиса.
-  if (await canAccess('/api/roles')) {
-    return { ...user, roles: ['Admin'] }
-  }
-
-  // Этот endpoint защищён OwnCandidateProfile и относится только к кандидатам.
-  if (await canAccess('/api/me/profile', true)) {
-    return { ...user, roles: ['Candidate'] }
-  }
-
-  // VacancyManage предоставлен Admin и Recruiter. Admin уже проверен выше.
-  if (await canAccess('/api/vacancies?offset=0&limit=1')) {
-    return { ...user, roles: ['Recruiter'] }
-  }
-
-  // ApplicationView предоставлен Admin, Recruiter и Mentor.
-  // Предыдущие проверки уже исключили Admin и Recruiter.
-  if (await canAccess('/api/applications?offset=0&limit=1')) {
-    return { ...user, roles: ['Mentor'] }
-  }
-
-  throw new Error(
-    'Не удалось определить роль аккаунта по доступным разрешениям. Проверьте назначение роли и разрешений в базе данных.',
-  )
+async function resolveUser(): Promise<AuthUser> {
+  const { accountId, ...profile } = await request<Omit<AuthUser, 'id'> & { accountId: string }>('/api/me')
+  return { id: accountId, ...profile }
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -83,7 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       try {
-        const user = await resolveUser(token)
+        const user = await resolveUser()
         if (alive) setState({ status: 'auth', user, error: null })
       } catch (error) {
         if (alive) {
@@ -102,12 +54,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const result = await request<{ accessToken: string }>('/api/auth/login', {
       method: 'POST',
       body: { email, password },
+      errors: { 401: 'Проверьте почту и пароль.' },
     })
 
     tokenStore.set(result.accessToken)
 
     try {
-      const user = await resolveUser(result.accessToken, email)
+      const user = await resolveUser()
       setState({ status: 'auth', user, error: null })
       return user
     } catch (error) {

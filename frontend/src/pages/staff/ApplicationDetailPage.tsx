@@ -1,3 +1,4 @@
+import { InvitationActions } from '@/features/candidates/view/InvitationActions'
 import { collectPages } from '@/api/pages'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
@@ -161,15 +162,6 @@ export function ApplicationDetailPage() {
   const [tab, setTab] = useState<'chat' | 'history' | 'notes' | 'docs'>('chat')
   const [moving, setMoving] = useState(false)
   const [deciding, setDeciding] = useState(false)
-  const [invited, setInvited] = useState(false)
-  const invite = useAction()
-
-  async function sendInvite(candidateId: string) {
-    setInvited(false)
-    const result = await invite.run(() => api.candidates.invite(candidateId))
-    if (result.ok) setInvited(true)
-  }
-
   if (app.loading) return <Loading />
   if (app.error) return <ErrorBox message={app.error} onRetry={app.reload} />
   const a = app.data
@@ -267,14 +259,10 @@ export function ApplicationDetailPage() {
 
         <aside className="stack">
           <ContactCard title="Кандидат" person={candidateInfo.data ? { id: candidateInfo.data.id, fullName: candidateInfo.data.fullName, email: candidateInfo.data.email, phone: candidateInfo.data.phone, hhProfileUrl: candidateInfo.data.hhProfileUrl } : { id: a.candidateId, fullName: a.candidateName }} />
-          {canManage && (
+          {canManage && candidateInfo.data && (
             <Card>
               <div className="stack-sm">
-                <Button variant="soft" onClick={() => sendInvite(a.candidateId)} loading={invite.busy}>
-                  Пригласить в портал
-                </Button>
-                {invite.error && <Notice tone="error">{invite.error}</Notice>}
-                {invited && <Notice tone="success">Приглашение отправлено</Notice>}
+                <InvitationActions candidate={candidateInfo.data} refresh={candidateInfo.reload} />
                 <Link to={`/app/candidates/${a.candidateId}`} className="small">
                   Карточка кандидата
                 </Link>

@@ -96,7 +96,15 @@ export interface VacancyInput {
   requirements: string
 }
 
+export interface InvitationState {
+  id: string
+  status: 'Accepted' | 'Pending' | 'Revoked' | 'Expired' | 'Locked'
+  expiresAt: string
+  resendAvailableAt: string | null
+}
+
 export interface Candidate {
+  canInvite: boolean
   id: string
   firstName: string
   lastName: string
