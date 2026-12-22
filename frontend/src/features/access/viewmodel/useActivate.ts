@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '@/api/endpoints'
 import { useAction } from '@/lib/hooks'
 
@@ -8,7 +8,8 @@ export function useActivate() {
   const params = useParams()
   const [search] = useSearchParams()
   const navigate = useNavigate()
-  const urlToken = params.token ?? search.get('token') ?? ''
+  const { hash } = useLocation()
+  const urlToken = new URLSearchParams(hash.slice(1)).get('token') ?? params.token ?? search.get('token') ?? ''
   const [tokenInput, setTokenInput] = useState('')
   const [code, setCode] = useState('')
   const [password, setPassword] = useState('')

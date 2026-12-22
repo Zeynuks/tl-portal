@@ -171,10 +171,27 @@ export function ApplicationCreatePage() {
 
   const selectedVacancyIsOpen = availableVacancies.some((vacancy) => vacancy.id === vacancyId)
 
+  const sources = useQuery('application-sources', api.applications.sources)
+  const mentors = useQuery('application-mentors', signal => collectPages(api.applications.mentors, signal))
+  const recruiters = useQuery(selectedVacancyIsOpen ? `assigned:${vacancyId}` : null,
+    async () => {
+      const vacancy = await api.vacancies.get(vacancyId)
+      return vacancy.recruiterEmployeeIds.map(id => ({ id, fullName: vacancy.recruiterEmployeeIds.length === 1 ? 'Назначенный рекрутер' : `Рекрутер (${id.slice(0, 8)})` }))
+    })
+  const [sourceId, setSourceId] = useState('')
+  const [mentorEmployeeId, setMentor] = useState('')
+  const [recruiterEmployeeId, setRecruiter] = useState('')
+  const existing = useQuery(candidate && selectedVacancyIsOpen ? `existing:${candidate.id}:${vacancyId}` : null,
+    () => api.applications.list({ candidateId: candidate?.id, vacancyId, limit: 1 }))
+  const duplicate = existing.data?.[0]
+  const ready = !existing.loading && !duplicate && selectedVacancyIsOpen && sources.data?.some(s => s.id === sourceId)
+    && mentors.data?.some(m => m.employeeId === mentorEmployeeId)
+    && recruiters.data?.some(r => r.id === recruiterEmployeeId)
+
   async function submit() {
-    if (!candidate || !selectedVacancyIsOpen || action.busy) return
+    if (!candidate || !ready || action.busy) return
     const result = await action.run(() =>
-      api.applications.create({ candidateEmail: candidate.email, vacancyId }),
+      api.applications.create({ candidateEmail: candidate.email, vacancyId, sourceId, recruiterEmployeeId, mentorEmployeeId }),
     )
     if (result.ok) navigate(`/app/applications/${result.value.id}`)
   }
@@ -183,16 +200,19 @@ export function ApplicationCreatePage() {
     <div className="container-narrow stack-lg">
       <PageHeader title="Новый отклик" back={{ to: '/app/applications', label: 'К откликам' }} subtitle="Добавьте кандидата на вакансию. Приглашение в портал можно отправить на следующем шаге." />
       <Card>
-        <form className="stack" onSubmit={event => { event.preventDefault(); void submit() }}>
+        <form className="stack" onChange={() => action.setError(null)} onSubmit={event => { event.preventDefault(); void submit() }}>
           <Field label="Кандидат">
-            {presetLoading ? <Loading /> : <CandidatePicker value={candidate} onChange={setPicked} />}
+            {presetLoading ? <Loading /> : <CandidatePicker value={candidate} onChange={value => { action.setError(null); setPicked(value) }} />}
             {preset.error && <Notice tone="error">Не удалось загрузить выбранного кандидата: {preset.error}</Notice>}
           </Field>
           <Field label="Вакансия">
             <select
               className="select"
               value={vacancyId}
-              onChange={(e) => setVacancyId(e.target.value)}
+              onChange={(e) => {
+                setVacancyId(e.target.value)
+                setRecruiter('')
+              }}
               disabled={vacancies.loading || availableVacancies.length === 0}
             >
               <option value="">{vacancies.loading ? 'Загрузка вакансий…' : 'Выберите вакансию'}</option>
@@ -207,9 +227,40 @@ export function ApplicationCreatePage() {
               <span className="muted small">Нет открытых вакансий. Отклик можно создать только на открытую вакансию.</span>
             )}
           </Field>
+          {existing.loading && <Loading />}
+          {existing.error && <Notice tone="warn">Не удалось проверить наличие отклика. {existing.error}</Notice>}
+          {duplicate && (
+            <Notice tone="warn">
+              Кандидат уже добавлен на эту вакансию. <Link to={`/app/applications/${duplicate.id}`}>Открыть отклик</Link>
+            </Notice>
+          )}
+          <Field label="Источник отклика">
+            <select className="select" value={sourceId} onChange={event => setSourceId(event.target.value)} disabled={!sources.data?.length}>
+              <option value="">{sources.loading ? 'Загрузка…' : 'Выберите из списка'}</option>
+              {sources.data?.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </select>
+            {sources.data?.length === 0 && <span className="muted small">Нет доступных источников</span>}
+            {sources.error && <ErrorBox message={sources.error} onRetry={sources.reload} />}
+          </Field>
+          <Field label="Ответственный рекрутер">
+            <select className="select" value={recruiterEmployeeId} onChange={event => setRecruiter(event.target.value)} disabled={!recruiters.data?.length}>
+              <option value="">{recruiters.loading ? 'Загрузка…' : 'Выберите из списка'}</option>
+              {recruiters.data?.map(item => <option key={item.id} value={item.id}>{item.fullName}</option>)}
+            </select>
+            {recruiters.data?.length === 0 && <span className="muted small">На вакансию не назначен рекрутер</span>}
+            {recruiters.error && <ErrorBox message={recruiters.error} onRetry={recruiters.reload} />}
+          </Field>
+          <Field label="Ментор">
+            <select className="select" value={mentorEmployeeId} onChange={event => setMentor(event.target.value)} disabled={!mentors.data?.length}>
+              <option value="">{mentors.loading ? 'Загрузка…' : 'Выберите из списка'}</option>
+              {mentors.data?.map(item => <option key={item.employeeId} value={item.employeeId}>{item.fullName}</option>)}
+            </select>
+            {mentors.data?.length === 0 && <span className="muted small">Нет доступных менторов</span>}
+            {mentors.error && <ErrorBox message={mentors.error} onRetry={mentors.reload} />}
+          </Field>
           {action.error && <Notice tone="error">{action.error}</Notice>}
           <div className="row">
-            <Button type="submit" loading={action.busy} disabled={!candidate || !selectedVacancyIsOpen || presetLoading || vacancies.loading}>
+            <Button type="submit" loading={action.busy} disabled={!candidate || !ready || presetLoading || vacancies.loading}>
               Создать отклик
             </Button>
             <LinkButton to="/app/applications" variant="ghost">

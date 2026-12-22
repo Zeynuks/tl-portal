@@ -33,7 +33,7 @@ services:
       S3__AccessKey: ${MINIO_ROOT_USER:-tlportal}
       S3__SecretKey: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD}
       Mailpit__Host: mailpit
-      Mailpit__ActivationUrl: http://localhost:8080/swagger/index.html
+      Mailpit__ActivationUrl: http://localhost:5173/activate
     ports:
       - "127.0.0.1:8080:8080"
 

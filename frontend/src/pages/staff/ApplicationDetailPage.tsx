@@ -165,6 +165,7 @@ export function ApplicationDetailPage() {
   const invite = useAction()
 
   async function sendInvite(candidateId: string) {
+    setInvited(false)
     const result = await invite.run(() => api.candidates.invite(candidateId))
     if (result.ok) setInvited(true)
   }

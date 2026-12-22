@@ -10,7 +10,7 @@ namespace Infrastructure.Services
         public async Task SendAsync( string email, string token, string code )
         {
             string activationUrl =
-                configuration[ "Mailpit:ActivationUrl" ] ?? "https://localhost:7049/swagger/index.html";
+                configuration[ "Mailpit:ActivationUrl" ] ?? "http://localhost:5173/activate";
             string link = $"{activationUrl.TrimEnd( '#' )}#token={Uri.EscapeDataString( token )}";
             using MailMessage message = new(
                 configuration[ "Mailpit:From" ] ?? "noreply@tlportal.local",

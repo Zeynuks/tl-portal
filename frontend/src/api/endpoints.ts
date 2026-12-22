@@ -279,10 +279,13 @@ function mapChatMessage(dto: ChatMessageDto): ChatMessage {
 export const api = {
   auth: {
     login: (email: string, password: string) =>
-      request<{ accessToken: string; accessExpiresAt: string }>('/api/auth/login', { method: 'POST', body: { email, password } }),
+      request<{ accessToken: string; accessExpiresAt: string }>('/api/auth/login', { method: 'POST', body: { email, password }, errors: { 401: 'Проверьте почту и пароль.' } }),
     logout: () => request('/api/auth/logout', { method: 'POST' }),
     activate: (body: { token: string; code: string; password: string }) =>
-      request('/api/invitations/activate', { method: 'POST', body }),
+      request('/api/invitations/activate', {
+        method: 'POST', body,
+        errors: { 400: 'Проверьте код, пароль и ссылку из последнего письма. Если приглашение устарело, запросите новое у рекрутера.' },
+      }),
   },
 
   me: {
@@ -427,9 +430,20 @@ export const api = {
   candidates: {
     list: async (query: Query = {}) => request<CandidateDto[]>('/api/candidates', { query: { ...query, offset: Number(query.offset ?? 0), limit: Math.min(100, Number(query.limit ?? 100)) } }).then((items) => items.map(mapCandidate)),
     get: async (id: string) => mapCandidate(await request<CandidateDto>(`/api/candidates/${enc(id)}`)),
-    create: async (body: CandidateInput) => mapCandidate(await request<CandidateDto>('/api/candidates', { method: 'POST', body })),
-    invite: (id: string) => request(`/api/candidates/${enc(id)}/invitations`, { method: 'POST' }),
-    documents: async (id: string) => request<CandidateDocumentDto[]>(`/api/candidates/${enc(id)}/documents`).then((items) => items.map(mapDocument)),
+    create: async (body: CandidateInput) => mapCandidate(await request<CandidateDto>('/api/candidates', {
+        method: 'POST', body,
+        errors: { 409: 'Этот email уже занят. Проверьте адрес или выберите существующего кандидата.' },
+      })),
+    invite: (id: string) => request(`/api/candidates/${enc(id)}/invitations`, {
+      method: 'POST',
+      errors: {
+        409: 'Не удалось отправить приглашение. Проверьте, не приглашён ли кандидат ранее и не активирован ли его аккаунт.',
+        503: 'Не удалось отправить письмо. Повторите попытку позже.',
+      },
+    }),
+    documents: async (id: string) => request<CandidateDocumentDto[]>(`/api/candidates/${enc(id)}/documents`, {
+      errors: { 404: 'Документы кандидата пока недоступны. Проверьте, добавлен ли кандидат на вашу вакансию.' },
+    }).then((items) => items.map(mapDocument)),
     uploadDocument: async (id: string, file: File) => mapDocument(await request<CandidateDocumentDto>(`/api/candidates/${enc(id)}/documents`, { method: 'POST', form: fileForm(file) })),
     documentBlob: async (candidateId: string, fileId: string) =>
       (await requestBlob(`/api/candidates/${enc(candidateId)}/documents/${enc(fileId)}`)).blob,
@@ -448,8 +462,18 @@ export const api = {
         rejectionReasonId: dto.rejectionReasonId,
       }
     },
-    create: async (body: { candidateEmail: string; vacancyId: string; sourceId?: string; recruiterEmployeeId?: string; mentorEmployeeId?: string }) =>
-      request<CreatedApplicationDto>('/api/applications', { method: 'POST', body }),
+    sources: () => request<{ id: string; name: string }[]>('/api/applications/sources'),
+    create: async (body: {
+      candidateEmail: string
+      vacancyId: string
+      sourceId: string
+      recruiterEmployeeId: string
+      mentorEmployeeId: string
+    }) =>
+      request<CreatedApplicationDto>('/api/applications', {
+        method: 'POST', body,
+        errors: { 409: 'Проверьте, доступен ли кандидат для отбора и есть ли у открытой вакансии хотя бы один этап. Возможно, отклик уже создан.' },
+      }),
     moveStage: (id: string, body: { stageId: string; feedback: string | null; expectedSequence: number }) =>
       request(`/api/applications/${enc(id)}/stage-transitions`, { method: 'POST', body }),
     addStageFeedback: (id: string, sequence: number, feedback: string) =>

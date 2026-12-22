@@ -7,6 +7,7 @@ interface RequestOptions {
   query?: Query
   signal?: AbortSignal
   accept?: string
+  errors?: Partial<Record<number, string>>
 }
 
 let accessToken: string | null = null
@@ -42,8 +43,9 @@ const statusMessages: Record<number, string> = {
   400: 'Проверьте введённые данные',
   401: 'Нужно войти в систему',
   403: 'Недостаточно прав для этого действия',
-  404: 'Не найдено',
-  409: 'Данные изменились. Обновите страницу и повторите действие',
+  404: 'Запись не найдена. Обновите список или проверьте ссылку.',
+  409: 'Действие недоступно в текущем состоянии. Обновите страницу и проверьте данные.',
+  410: 'Ссылка больше не действует. Запросите новую.',
   413: 'Файл слишком большой',
   415: 'Этот тип файла не поддерживается',
   422: 'Проверьте введённые данные',
@@ -53,17 +55,20 @@ const statusMessages: Record<number, string> = {
 export function errorMessage(e: unknown): string {
   if (e instanceof ApiError) return e.message
   if (e instanceof TypeError) return 'Нет связи с сервером'
-  if (e instanceof Error && e.message) return e.message
-  return 'Что-то пошло не так'
+  if (e instanceof Error && /[а-яё]/i.test(e.message)) return e.message
+  return 'Не удалось выполнить действие. Повторите попытку позже.'
 }
 
-async function toApiError(res: Response): Promise<ApiError> {
-  let data: unknown = null
-  try {
-    data = await res.json()
-  } catch {
-    // Keep the initial null value when the response body is not valid JSON.
-  }
+const fieldNames: Record<string, string> = {
+  email: 'электронная почта', candidateemail: 'почта кандидата', password: 'пароль',
+  firstname: 'имя', lastname: 'фамилия', phone: 'телефон', hhprofileurl: 'ссылка на профиль',
+  vacancyid: 'вакансия', sourceid: 'источник отклика', recruiteremployeeid: 'рекрутер',
+  mentoremployeeid: 'ментор', code: 'код подтверждения', title: 'название', name: 'название',
+  salarymin: 'минимальная зарплата', salarymax: 'максимальная зарплата',
+}
+
+async function toApiError(res: Response, errors: RequestOptions['errors']): Promise<ApiError> {
+  const data: unknown = await res.json().catch(() => null)
   const body = (data && typeof data === 'object' ? data : {}) as Record<string, unknown>
   const rawErrors = body.errors && typeof body.errors === 'object' && !Array.isArray(body.errors)
     ? (body.errors as Record<string, unknown>)
@@ -80,20 +85,12 @@ async function toApiError(res: Response): Promise<ApiError> {
         ]),
       )
     : undefined
-  const fieldSummary = fieldErrors
-    ? Object.entries(fieldErrors)
-        .filter(([, messages]) => messages.length > 0)
-        .map(([field, messages]) => `${field}: ${messages.join(', ')}`)
-        .join('; ')
-    : ''
-  const title = typeof body.title === 'string' ? body.title : null
-  const message =
-    (typeof body.detail === 'string' && body.detail) ||
-    (typeof body.message === 'string' && body.message) ||
-    fieldSummary ||
-    (title && !/one or more validation errors occurred/i.test(title) ? title : null) ||
-    statusMessages[res.status] ||
-    (res.status >= 500 ? 'Ошибка сервера. Попробуйте позже' : 'Не удалось выполнить запрос')
+  const fields = Object.keys(fieldErrors ?? {})
+    .map(key => fieldNames[key.replace(/^.*\./, '').toLowerCase()])
+    .filter(Boolean)
+  const message = errors?.[res.status]
+    ?? (fields.length ? `Проверьте поля формы — ${fields.join(', ')}.` : statusMessages[res.status])
+    ?? (res.status >= 500 ? 'Сервис временно недоступен. Попробуйте позже.' : 'Не удалось выполнить действие. Проверьте данные.')
   const code = typeof body.code === 'string' ? body.code : typeof body.errorCode === 'string' ? body.errorCode : undefined
   return new ApiError(message, res.status, code, fieldErrors)
 }
@@ -165,7 +162,7 @@ async function execute(path: string, opts: RequestOptions): Promise<Response> {
       authLostHandler()
     }
   }
-  if (!res.ok) throw await toApiError(res)
+  if (!res.ok) throw await toApiError(res, opts.errors)
   return res
 }
 

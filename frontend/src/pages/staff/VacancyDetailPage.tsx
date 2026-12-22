@@ -220,7 +220,9 @@ export function VacancyDetailPage() {
             <Button variant="secondary" onClick={() => setEditing(true)}>
               Редактировать
             </Button>
-            <LinkButton to={`/app/applications/new?vacancyId=${v.id}`}>Добавить кандидата</LinkButton>
+            {v.status.toLowerCase() === 'open' && !status.busy && (
+              <LinkButton to={`/app/applications/new?vacancyId=${v.id}`}>Добавить кандидата</LinkButton>
+            )}
           </>
         }
       />

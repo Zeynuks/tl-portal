@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { ApiError, refreshSession, request, setAuthLostHandler, tokenStore } from '../api/client'
+import { ApiError, errorMessage, refreshSession, request, setAuthLostHandler, tokenStore } from '../api/client'
 import { AuthContext, userFromToken } from './authContext'
 import type { AuthContextValue, AuthUser } from './authContext'
 
@@ -63,12 +63,6 @@ async function resolveUser(token: string, fallbackEmail = ''): Promise<AuthUser>
   )
 }
 
-function errorText(error: unknown): string {
-  if (error instanceof ApiError) return error.message
-  if (error instanceof Error) return error.message
-  return 'Не удалось проверить сессию. Обновите страницу или войдите заново.'
-}
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>({ status: 'loading', user: null, error: null })
 
@@ -93,7 +87,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (alive) setState({ status: 'auth', user, error: null })
       } catch (error) {
         if (alive) {
-          setState({ status: 'error', user: null, error: errorText(error) })
+          setState({ status: 'error', user: null, error: errorMessage(error) })
         }
       }
     })

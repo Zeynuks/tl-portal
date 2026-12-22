@@ -44,8 +44,12 @@ export function CandidateForm({
     () => api.candidates.list({ email: address, offset: 0, limit: 5 }))
   const duplicates = (matches.data ?? []).filter(c => c.email.toLowerCase() === address)
 
+  const checking = address !== checkedEmail || matches.loading
+  const blocked = checking || duplicates.length > 0 || action.busy
+
   async function submit(event: FormEvent) {
     event.preventDefault()
+    if (blocked) return
     const result = await action.run(() => api.candidates.create({
       firstName: firstName.trim(),
       lastName: lastName.trim(),
@@ -72,7 +76,7 @@ export function CandidateForm({
             required
             maxLength={254}
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            onChange={(event) => { action.setError(null); setEmail(event.target.value) }}
           />
         </Field>
         <Field label="Телефон">
@@ -90,12 +94,12 @@ export function CandidateForm({
               {candidate.fullName}
             </Link>
           ))}
-          . Можно добавить существующего кандидата на вакансию.
+          . <Link to={`/app/applications/new?candidateId=${duplicates[0].id}`}>Добавить на вакансию</Link>
         </Notice>
       )}
       {action.error && <Notice tone="error">{action.error}</Notice>}
       <div className="row">
-        <Button type="submit" loading={action.busy}>Создать кандидата</Button>
+        <Button type="submit" disabled={blocked} loading={action.busy}>Создать кандидата</Button>
         {onCancel && <Button variant="ghost" onClick={onCancel}>Отмена</Button>}
       </div>
     </form>
@@ -173,6 +177,7 @@ export function CandidateDetailPage() {
   const invite = useAction()
 
   async function sendInvite() {
+    setInvited(false)
     const result = await invite.run(() => api.candidates.invite(candidateId))
     if (result.ok) setInvited(true)
   }
