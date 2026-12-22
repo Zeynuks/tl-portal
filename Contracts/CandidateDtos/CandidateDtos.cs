@@ -53,6 +53,8 @@ namespace Contracts.CandidateDtos
         public string? HhProfileUrl { get; init; }
         public Guid? AvatarFileId { get; init; }
 
+        public bool CanInvite { get; init; }
+
         [Required]
         public string Status { get; init; } = null!;
     }

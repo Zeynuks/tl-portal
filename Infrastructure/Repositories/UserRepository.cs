@@ -48,5 +48,46 @@ namespace Infrastructure.Repositories
         {
             db.Accounts.Add( account );
         }
+
+        public async Task<CurrentAccountResult?> GetCurrentAccountAsync( Guid accountId )
+        {
+            User? account = await db.Accounts.AsNoTracking().SingleOrDefaultAsync(
+                item => item.Id == accountId && item.Status == UserStatus.Active
+            );
+            if ( account is null )
+            {
+                return null;
+            }
+
+            string? name = await db.EmployeeProfiles
+                .Where( employee => employee.AccountId == accountId )
+                .Select( employee => EF.Property<string>( employee, "FirstName" ) + " " +
+                    EF.Property<string>( employee, "LastName" ) )
+                .SingleOrDefaultAsync();
+            name ??= await db.Candidates
+                .Where( candidate => candidate.AccountId == accountId )
+                .Select( candidate => EF.Property<string>( candidate, "FirstName" ) + " " +
+                    EF.Property<string>( candidate, "LastName" ) )
+                .SingleOrDefaultAsync();
+            IQueryable<Guid> roles = db.AccountRoles
+                .Where( item => item.AccountId == accountId )
+                .Select( item => item.RoleId );
+            RoleName[] codes = await db.Roles
+                .Where( role => roles.Contains( role.Id ) )
+                .Select( role => role.Code )
+                .ToArrayAsync();
+            PermissionName[] permissions = await db.Permissions
+                .Where( item => db.RolePermissions.Any( grant =>
+                    grant.PermissionId == item.Id && roles.Contains( grant.RoleId ) ) )
+                .Select( item => item.Code )
+                .ToArrayAsync();
+
+            return new CurrentAccountResult(
+                accountId,
+                name ?? account.Email.Value,
+                codes.Select( code => code.ToString() ).ToArray(),
+                permissions.Select( code => code.ToString() ).ToArray()
+            );
+        }
     }
 }

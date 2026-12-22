@@ -1,3 +1,4 @@
+using Application.UseCases.Employees;
 using Application.UseCases.JobApplications;
 using Domain.Identity;
 using Domain.Recruitment;
@@ -290,6 +291,30 @@ namespace Infrastructure.Repositories
             public required ApplicationStageEvent Transition { get; init; }
             public string? FromStageName { get; init; }
             public required string ToStageName { get; init; }
+        }
+
+        public async Task<EmployeeOptionResult[]?> ListAssignedRecruitersAsync(
+            Guid vacancyId,
+            Guid actorId,
+            bool isAdmin
+        )
+        {
+            if ( !await VacancyAccess.ForActor( db, actorId, isAdmin ).AnyAsync( item => item.Id == vacancyId ) )
+            {
+                return null;
+            }
+
+            return await ActiveEmployees.WithRole( db, RoleName.Recruiter )
+                .Where( employee => db.VacancyRecruiters.Any( assignment =>
+                    assignment.VacancyId == vacancyId && assignment.EmployeeId == employee.Id ) )
+                .OrderBy( employee => EF.Property<string>( employee, "LastName" ) )
+                .ThenBy( employee => EF.Property<string>( employee, "FirstName" ) )
+                .ThenBy( employee => employee.Id )
+                .Select( employee => new EmployeeOptionResult(
+                    employee.Id,
+                    EF.Property<string>( employee, "FirstName" ) + " " + EF.Property<string>( employee, "LastName" )
+                ) )
+                .ToArrayAsync();
         }
     }
 }

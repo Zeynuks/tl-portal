@@ -8,5 +8,7 @@ namespace Application.UseCases.CandidateInvitations
         Task<CandidateInvitation?> GetByTokenHashAsync( string tokenHash );
         Task<IReadOnlyList<CandidateInvitation>> GetUnacceptedInvitationsAsync( Guid accountId );
         void Add( CandidateInvitation invitation );
+
+        Task<CandidateInvitation?> GetLatestByAccountIdAsync( Guid accountId );
     }
 }

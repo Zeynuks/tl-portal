@@ -3,16 +3,17 @@ using System.Security.Claims;
 using Application.CQRSInterfaces;
 using Application.UseCases.CandidateInvitations.Commands.ActivateCandidate;
 using Application.UseCases.CandidateInvitations.Commands.CreateCandidateInvite;
+using Application.UseCases.CandidateInvitations.Commands.InviteExistingCandidate;
 using Application.UseCases.CandidateInvitations.Commands.ResendCandidateInvite;
 using Application.UseCases.CandidateInvitations.Commands.RevokeCandidateInvite;
+using Application.UseCases.CandidateInvitations.Queries.GetLatestInvitation;
 using Application.UseCases.CandidateInvitations;
-using PortalApi.Mappings;
-using Application.UseCases.CandidateInvitations.Commands.InviteExistingCandidate;
 using Contracts.CandidateInvitationDtos;
 using Domain.Identity;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using PortalApi.Mappings;
 
 namespace PortalApi.Controllers
 {
@@ -147,6 +148,23 @@ namespace PortalApi.Controllers
             }
 
             return StatusCode( 201, mapper.ToDto( result.Value! ) );
+        }
+
+        [HttpGet( "~/api/candidates/{candidateId:guid}/invitations/latest" )]
+        [EndpointSummary( "Получить состояние последнего приглашения" )]
+        [ProducesResponseType<InvitationStateDto>( StatusCodes.Status200OK, "application/json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
+        public async Task<ActionResult<InvitationStateDto>> Latest(
+            Guid candidateId,
+            [FromServices] IQueryHandlerWithResult<GetLatestInvitationQuery, InvitationStateResult> handler,
+            [FromServices] CandidateInvitationMapper mapper
+        )
+        {
+            OperationResult<InvitationStateResult> result = await handler.HandleAsync(
+                new GetLatestInvitationQuery( candidateId, ActorId )
+            );
+
+            return result.Error is { } error ? this.ToProblem( error ) : Ok( mapper.ToDto( result.Value! ) );
         }
     }
 }

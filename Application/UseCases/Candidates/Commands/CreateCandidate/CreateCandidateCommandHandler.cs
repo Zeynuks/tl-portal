@@ -42,7 +42,9 @@ namespace Application.UseCases.Candidates.Commands.CreateCandidate
                 candidateRepository.Add( candidate );
                 await unitOfWork.CommitAsync();
 
-                return OperationResult<CandidateResult>.Success( CandidateResult.From( candidate, account ) );
+                return OperationResult<CandidateResult>.Success(
+                    CandidateResult.From( candidate, account ) with { CanInvite = true }
+                );
             } );
         }
     }

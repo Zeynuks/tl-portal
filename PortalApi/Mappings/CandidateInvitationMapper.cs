@@ -14,5 +14,7 @@ namespace PortalApi.Mappings
         public partial ActivateCandidateCommand ToCommand( ActivateCandidateRequest request );
 
         public partial CandidateInvitationDto ToDto( InvitationResult invitation );
+
+        public partial InvitationStateDto ToDto( InvitationStateResult result );
     }
 }

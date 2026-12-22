@@ -1,3 +1,5 @@
+using Application.UseCases.Employees;
+
 namespace Application.UseCases.JobApplications
 {
     public interface IJobApplicationReadRepository
@@ -25,6 +27,12 @@ namespace Application.UseCases.JobApplications
             bool isAdmin,
             int offset,
             int limit
+        );
+
+        Task<EmployeeOptionResult[]?> ListAssignedRecruitersAsync(
+            Guid vacancyId,
+            Guid actorId,
+            bool isAdmin
         );
     }
 }

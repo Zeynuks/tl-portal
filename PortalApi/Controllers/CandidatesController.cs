@@ -1,8 +1,9 @@
 using Application.CQRSInterfaces;
-using Application.UseCases.Candidates;
 using Application.UseCases.Candidates.Commands.CreateCandidate;
+using Application.UseCases.Candidates.Commands.UpdateCandidate;
 using Application.UseCases.Candidates.Queries.GetCandidate;
 using Application.UseCases.Candidates.Queries.ListCandidates;
+using Application.UseCases.Candidates;
 using Contracts.CandidateDtos;
 using Domain.Identity;
 using Microsoft.AspNetCore.Authorization;
@@ -83,6 +84,23 @@ namespace PortalApi.Controllers
             {
                 id = candidate.Id
             }, candidate );
+        }
+
+        [HttpPut( "{id:guid}" )]
+        [EndpointSummary( "Изменить профиль кандидата" )]
+        [ProducesResponseType<CandidateDto>( StatusCodes.Status200OK, "application/json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status400BadRequest, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
+        public async Task<ActionResult<CandidateDto>> Update(
+            Guid id,
+            UpdateCandidateProfileRequest request,
+            [FromServices] ICommandHandlerWithResult<UpdateCandidateCommand, CandidateResult> handler
+        )
+        {
+            UpdateCandidateCommand command = new( id, mapper.ToDetails( request ) );
+            OperationResult<CandidateResult> result = await handler.HandleAsync( command );
+
+            return result.Error is { } error ? this.ToProblem( error ) : Ok( mapper.ToDto( result.Value! ) );
         }
     }
 }

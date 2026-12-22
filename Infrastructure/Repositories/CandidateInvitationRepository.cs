@@ -27,5 +27,14 @@ namespace Infrastructure.Repositories
         {
             db.CandidateInvitations.Add( invitation );
         }
+
+        public Task<CandidateInvitation?> GetLatestByAccountIdAsync( Guid accountId )
+        {
+            return db.CandidateInvitations
+                .Where( item => item.AccountId == accountId )
+                .OrderByDescending( item => item.CreatedAt )
+                .ThenByDescending( item => item.Id )
+                .FirstOrDefaultAsync();
+        }
     }
 }

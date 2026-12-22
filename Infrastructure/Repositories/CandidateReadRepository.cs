@@ -22,21 +22,21 @@ namespace Infrastructure.Repositories
                 .Take( limit )
                 .ToArrayAsync();
 
-            return page.Select( row => CandidateResult.From( row.Profile, row.Account ) ).ToArray();
+            return page.Select( row => row.ToResult() ).ToArray();
         }
 
         public async Task<CandidateResult?> GetByIdAsync( Guid id )
         {
             CandidateRow? row = await Candidates().SingleOrDefaultAsync( item => item.Profile.Id == id );
 
-            return row is null ? null : CandidateResult.From( row.Profile, row.Account );
+            return row?.ToResult();
         }
 
         public async Task<CandidateResult?> GetByAccountIdAsync( Guid accountId )
         {
             CandidateRow? row = await Candidates().SingleOrDefaultAsync( item => item.Account.Id == accountId );
 
-            return row is null ? null : CandidateResult.From( row.Profile, row.Account );
+            return row?.ToResult();
         }
 
         private IQueryable<CandidateRow> Candidates()
@@ -47,6 +47,8 @@ namespace Infrastructure.Repositories
                 select new CandidateRow
                 {
                     Profile = candidate,
+                    CanInvite = account.Status == UserStatus.Invited &&
+                                !db.CandidateInvitations.Any( item => item.AccountId == account.Id ),
                     Account = account
                 };
         }
@@ -54,7 +56,13 @@ namespace Infrastructure.Repositories
         private sealed class CandidateRow
         {
             public required Candidate Profile { get; init; }
+            public required bool CanInvite { get; init; }
             public required User Account { get; init; }
+
+            public CandidateResult ToResult()
+            {
+                return CandidateResult.From( Profile, Account ) with { CanInvite = CanInvite };
+            }
         }
     }
 }

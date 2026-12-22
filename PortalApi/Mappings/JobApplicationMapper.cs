@@ -1,5 +1,7 @@
-using Application.UseCases.JobApplications;
+using Application.UseCases.Employees;
 using Application.UseCases.JobApplications.Commands.CreateJobApplication;
+using Application.UseCases.JobApplications;
+using Contracts.EmployeeDtos;
 using Contracts.JobApplicationDtos;
 using Riok.Mapperly.Abstractions;
 
@@ -19,5 +21,7 @@ namespace PortalApi.Mappings
         public partial KanbanColumnDto ToDto( KanbanColumnResult column );
         public partial RejectionReasonDto ToDto( RejectionReasonResult reason );
         public partial ApplicationNoteDto ToDto( ApplicationNoteResult note );
+
+        public partial EmployeeOptionDto ToDto( EmployeeOptionResult result );
     }
 }

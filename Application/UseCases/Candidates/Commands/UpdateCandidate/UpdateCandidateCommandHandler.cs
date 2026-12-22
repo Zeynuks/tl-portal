@@ -9,6 +9,7 @@ namespace Application.UseCases.Candidates.Commands.UpdateCandidate
     internal sealed class UpdateCandidateCommandHandler(
         ICandidateRepository candidateRepository,
         IUserRepository userRepository,
+        ICandidateReadRepository candidateReadRepository,
         IUnitOfWork unitOfWork
     )
         : ICommandHandlerWithResult<UpdateCandidateCommand, CandidateResult>
@@ -35,7 +36,11 @@ namespace Application.UseCases.Candidates.Commands.UpdateCandidate
             );
             await unitOfWork.CommitAsync();
 
-            return OperationResult<CandidateResult>.Success( CandidateResult.From( candidate, account ) );
+            CandidateResult? updated = await candidateReadRepository.GetByIdAsync( candidate.Id );
+
+            return updated is null
+                ? OperationResult<CandidateResult>.Failure( OperationError.NotFound )
+                : OperationResult<CandidateResult>.Success( updated );
         }
     }
 }

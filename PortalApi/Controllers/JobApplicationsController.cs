@@ -1,19 +1,22 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using Application.CQRSInterfaces;
-using Application.UseCases.JobApplications;
-using Application.UseCases.JobApplications.Commands.CreateJobApplication;
+using Application.UseCases.Employees;
+using Application.UseCases.JobApplications.Commands.AddStageFeedback;
 using Application.UseCases.JobApplications.Commands.CreateApplicationNote;
+using Application.UseCases.JobApplications.Commands.CreateJobApplication;
+using Application.UseCases.JobApplications.Commands.DecideJobApplication;
+using Application.UseCases.JobApplications.Commands.MoveJobApplication;
+using Application.UseCases.JobApplications.Queries.GetStaffJobApplication;
+using Application.UseCases.JobApplications.Queries.GetVacancyKanban;
 using Application.UseCases.JobApplications.Queries.ListApplicationNotes;
 using Application.UseCases.JobApplications.Queries.ListApplicationSources;
+using Application.UseCases.JobApplications.Queries.ListAssignedRecruiters;
 using Application.UseCases.JobApplications.Queries.ListCandidateMentors;
-using Application.UseCases.JobApplications.Commands.AddStageFeedback;
-using Application.UseCases.JobApplications.Commands.MoveJobApplication;
-using Application.UseCases.JobApplications.Commands.DecideJobApplication;
-using Application.UseCases.JobApplications.Queries.ListStaffJobApplications;
-using Application.UseCases.JobApplications.Queries.GetStaffJobApplication;
 using Application.UseCases.JobApplications.Queries.ListRejectionReasons;
-using Application.UseCases.JobApplications.Queries.GetVacancyKanban;
+using Application.UseCases.JobApplications.Queries.ListStaffJobApplications;
+using Application.UseCases.JobApplications;
+using Contracts.EmployeeDtos;
 using Contracts.JobApplicationDtos;
 using Domain.Identity;
 using Microsoft.AspNetCore.Authorization;
@@ -324,5 +327,23 @@ namespace PortalApi.Controllers
         }
 
         private Guid ActorId => Guid.Parse( User.FindFirstValue( JwtRegisteredClaimNames.Sub )! );
+
+        [HttpGet( "vacancies/{vacancyId:guid}/recruiters" )]
+        [EndpointSummary( "Получить назначенных рекрутеров" )]
+        [Authorize( Policy = nameof( PermissionName.ApplicationManage ) )]
+        [ProducesResponseType<IReadOnlyList<EmployeeOptionDto>>( StatusCodes.Status200OK, "application/json" )]
+        public async Task<ActionResult<IReadOnlyList<EmployeeOptionDto>>> ListAssignedRecruiters(
+            Guid vacancyId,
+            [FromServices] IQueryHandlerWithResult<ListAssignedRecruitersQuery, EmployeeOptionResult[]> handler
+        )
+        {
+            OperationResult<EmployeeOptionResult[]> result = await handler.HandleAsync(
+                new ListAssignedRecruitersQuery( vacancyId, ActorId )
+            );
+
+            return result.Error is { } error
+                ? this.ToProblem( error )
+                : Ok( result.Value!.Select( mapper.ToDto ).ToArray() );
+        }
     }
 }

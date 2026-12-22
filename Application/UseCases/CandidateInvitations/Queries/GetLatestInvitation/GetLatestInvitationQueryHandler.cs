@@ -31,7 +31,12 @@ namespace Application.UseCases.CandidateInvitations.Queries.GetLatestInvitation
             DateTime now = clock.GetUtcNow().UtcDateTime;
             User? account = await userRepository.GetByIdAsync( invitation.AccountId );
             DateTime? resendAvailableAt = null;
-            if ( account?.Status == UserStatus.Invited )
+            if ( account is null )
+            {
+                return OperationResult<InvitationStateResult>.Failure( OperationError.NotFound );
+            }
+
+            if ( account.Status == UserStatus.Invited )
             {
                 IReadOnlyList<CandidateInvitation> open =
                     await invitationRepository.GetUnacceptedInvitationsAsync( invitation.AccountId );

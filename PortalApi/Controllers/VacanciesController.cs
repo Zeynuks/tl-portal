@@ -1,16 +1,22 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using Application.CQRSInterfaces;
-using Application.UseCases.Vacancies;
-using Application.UseCases.Vacancies.Commands.AssignVacancyRecruiter;
-using Application.UseCases.Vacancies.Commands.RemoveVacancyRecruiter;
+using Application.UseCases.Departments.Queries.ListHiringManagers;
+using Application.UseCases.Departments.Queries.ListVacancyDepartments;
+using Application.UseCases.Departments;
+using Application.UseCases.Employees;
 using Application.UseCases.Vacancies.Commands.ArchiveVacancy;
+using Application.UseCases.Vacancies.Commands.AssignVacancyRecruiter;
 using Application.UseCases.Vacancies.Commands.ChangeVacancyStatus;
 using Application.UseCases.Vacancies.Commands.CreateVacancy;
+using Application.UseCases.Vacancies.Commands.RemoveVacancyRecruiter;
 using Application.UseCases.Vacancies.Commands.UpdateVacancy;
 using Application.UseCases.Vacancies.Queries.GetVacancy;
-using Application.UseCases.Vacancies.Queries.ListVacancies;
 using Application.UseCases.Vacancies.Queries.ListAvailableVacancyRecruiters;
+using Application.UseCases.Vacancies.Queries.ListVacancies;
+using Application.UseCases.Vacancies;
+using Contracts.DepartmentDtos;
+using Contracts.EmployeeDtos;
 using Contracts.VacancyDtos;
 using Domain.Identity;
 using Domain.Recruitment;
@@ -242,5 +248,38 @@ namespace PortalApi.Controllers
         }
 
         private Guid ActorId => Guid.Parse( User.FindFirstValue( JwtRegisteredClaimNames.Sub )! );
+
+        [HttpGet( "departments" )]
+        [EndpointSummary( "Получить подразделения для вакансии" )]
+        [ProducesResponseType<IReadOnlyList<DepartmentOptionDto>>( StatusCodes.Status200OK, "application/json" )]
+        public async Task<ActionResult<IReadOnlyList<DepartmentOptionDto>>> ListVacancyDepartments(
+            [FromServices] IQueryHandlerWithResult<ListVacancyDepartmentsQuery, DepartmentOptionResult[]> handler
+        )
+        {
+            OperationResult<DepartmentOptionResult[]> result = await handler.HandleAsync(
+                new ListVacancyDepartmentsQuery()
+            );
+
+            return result.Error is { } error
+                ? this.ToProblem( error )
+                : Ok( result.Value!.Select( mapper.ToDto ).ToArray() );
+        }
+
+        [HttpGet( "departments/{departmentId:guid}/hiring-managers" )]
+        [EndpointSummary( "Получить руководителей найма" )]
+        [ProducesResponseType<IReadOnlyList<EmployeeOptionDto>>( StatusCodes.Status200OK, "application/json" )]
+        public async Task<ActionResult<IReadOnlyList<EmployeeOptionDto>>> ListHiringManagers(
+            Guid departmentId,
+            [FromServices] IQueryHandlerWithResult<ListHiringManagersQuery, EmployeeOptionResult[]> handler
+        )
+        {
+            OperationResult<EmployeeOptionResult[]> result = await handler.HandleAsync(
+                new ListHiringManagersQuery( departmentId )
+            );
+
+            return result.Error is { } error
+                ? this.ToProblem( error )
+                : Ok( result.Value!.Select( mapper.ToDto ).ToArray() );
+        }
     }
 }

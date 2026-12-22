@@ -11,5 +11,7 @@ namespace Application.UseCases.Identity
         Task<User?> GetByIdWithRolesAsync( Guid id );
         Task<bool> HasOtherActiveAdminAsync( Guid accountId, Guid adminRoleId );
         void Add( User account );
+
+        Task<CurrentAccountResult?> GetCurrentAccountAsync( Guid accountId );
     }
 }

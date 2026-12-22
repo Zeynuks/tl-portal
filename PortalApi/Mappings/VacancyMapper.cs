@@ -1,4 +1,8 @@
+using Application.UseCases.Departments;
+using Application.UseCases.Employees;
 using Application.UseCases.Vacancies;
+using Contracts.DepartmentDtos;
+using Contracts.EmployeeDtos;
 using Contracts.VacancyDtos;
 using Riok.Mapperly.Abstractions;
 
@@ -14,5 +18,9 @@ namespace PortalApi.Mappings
         public partial PipelineStageDto ToDto( PipelineStageResult stage );
 
         public partial VacancyRecruiterDto ToDto( VacancyRecruiterResult recruiter );
+
+        public partial DepartmentOptionDto ToDto( DepartmentOptionResult result );
+
+        public partial EmployeeOptionDto ToDto( EmployeeOptionResult result );
     }
 }

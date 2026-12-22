@@ -69,7 +69,7 @@ namespace Domain.Identity
 
         public bool AllowsResend( DateTime now )
         {
-            return now >= CreatedAt.AddSeconds( 60 );
+            return now >= ResendAvailableAt;
         }
 
         public bool Accept( DateTime now )
@@ -87,6 +87,30 @@ namespace Domain.Identity
         public void Revoke( DateTime now )
         {
             RevokedAt ??= now;
+        }
+
+        public DateTime ResendAvailableAt => CreatedAt.AddSeconds( 60 );
+
+        public CandidateInvitationStatus GetStatus( DateTime now )
+        {
+            if ( AcceptedAt is not null )
+            {
+                return CandidateInvitationStatus.Accepted;
+            }
+
+            if ( RevokedAt is not null )
+            {
+                return CandidateInvitationStatus.Revoked;
+            }
+
+            if ( now >= ExpiresAt )
+            {
+                return CandidateInvitationStatus.Expired;
+            }
+
+            return FailedAttempts >= _maximumAttempts
+                ? CandidateInvitationStatus.Locked
+                : CandidateInvitationStatus.Pending;
         }
     }
 }
