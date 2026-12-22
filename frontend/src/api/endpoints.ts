@@ -445,6 +445,14 @@ export const api = {
       })),
     update: async (id: string, body: ProfileInput) =>
       mapCandidate(await request<CandidateDto>(`/api/candidates/${enc(id)}`, { method: 'PUT', body })),
+    block: (id: string) => request(`/api/candidates/${enc(id)}/block`, {
+      method: 'POST',
+      errors: { 409: 'Заблокировать можно только активный аккаунт кандидата. Обновите карточку.' },
+    }),
+    unblock: (id: string) => request(`/api/candidates/${enc(id)}/unblock`, {
+      method: 'POST',
+      errors: { 409: 'Разблокировать можно только заблокированный аккаунт кандидата. Обновите карточку.' },
+    }),
     remove: (id: string, archive: boolean) => request(`/api/candidates/${enc(id)}`, {
       method: 'DELETE',
       query: { archive },

@@ -15,8 +15,10 @@ using Application.UseCases.CandidateInvitations.Commands.ResendCandidateInvite;
 using Application.UseCases.CandidateInvitations.Commands.RevokeCandidateInvite;
 using Application.UseCases.CandidateInvitations.Queries.GetLatestInvitation;
 using Application.UseCases.CandidateInvitations;
+using Application.UseCases.Candidates.Commands.BlockCandidate;
 using Application.UseCases.Candidates.Commands.CreateCandidate;
 using Application.UseCases.Candidates.Commands.RemoveCandidate;
+using Application.UseCases.Candidates.Commands.UnblockCandidate;
 using Application.UseCases.Candidates.Commands.UpdateCandidate;
 using Application.UseCases.Candidates.Commands.UpdateOwnCandidateProfile;
 using Application.UseCases.Candidates.Queries.GetCandidate;
@@ -92,7 +94,16 @@ namespace Application.Extensions
             services.AddScoped<SessionIssuer>();
             services.AddScoped<RolePermissionService>();
             services.AddScoped<AvatarService>();
+            services.AddScoped<CandidateAccountOperations>();
             services.AddScoped<InvitationIssuer>();
+            services.AddScoped<
+                ICommandHandler<UnblockCandidateCommand>,
+                UnblockCandidateCommandHandler
+            >();
+            services.AddScoped<
+                ICommandHandler<BlockCandidateCommand>,
+                BlockCandidateCommandHandler
+            >();
             services.AddScoped<
                 ICommandHandler<RemoveCandidateCommand>,
                 RemoveCandidateCommandHandler

@@ -144,7 +144,11 @@ function CandidatePicker({ value, onChange }: { value: Candidate | null; onChang
         </p>
       )}
       {!isExactEmail && q.length > 0 && <p className="muted small">Введите полный email в формате name@example.com.</p>}
-      {found.map((c) => (
+      {found.map((c) => c.status === 'Blocked' ? (
+        <Notice key={c.id} tone="warn">
+          Аккаунт кандидата <Link to={`/app/candidates/${c.id}`}>{c.fullName}</Link> заблокирован. Выберите другого кандидата.
+        </Notice>
+      ) : (
         <button key={c.id} type="button" className="list-link" onClick={() => onChange(c)}>
           <div>
             <div className="strong">{c.fullName}</div>
@@ -178,10 +182,11 @@ export function ApplicationCreatePage() {
   const [sourceId, setSourceId] = useState('')
   const [mentorEmployeeId, setMentor] = useState('')
   const [recruiterEmployeeId, setRecruiter] = useState('')
-  const existing = useQuery(candidate && selectedVacancyIsOpen ? `existing:${candidate.id}:${vacancyId}` : null,
+  const blocked = candidate?.status === 'Blocked'
+  const existing = useQuery(candidate && !blocked && selectedVacancyIsOpen ? `existing:${candidate.id}:${vacancyId}` : null,
     () => api.applications.list({ candidateId: candidate?.id, vacancyId, limit: 1 }))
   const duplicate = existing.data?.[0]
-  const ready = !existing.loading && !duplicate && selectedVacancyIsOpen && sources.data?.some(s => s.id === sourceId)
+  const ready = !blocked && !existing.loading && !duplicate && selectedVacancyIsOpen && sources.data?.some(s => s.id === sourceId)
     && mentors.data?.some(m => m.employeeId === mentorEmployeeId)
     && recruiters.data?.some(r => r.employeeId === recruiterEmployeeId)
 
@@ -200,6 +205,7 @@ export function ApplicationCreatePage() {
         <form className="stack" onChange={() => action.setError(null)} onSubmit={event => { event.preventDefault(); void submit() }}>
           <Field label="Кандидат">
             {presetLoading ? <Loading /> : <CandidatePicker value={candidate} onChange={value => { action.setError(null); setPicked(value) }} />}
+            {blocked && <Notice tone="warn">Аккаунт заблокирован. Выберите другого кандидата.</Notice>}
             {preset.error && <Notice tone="error">Не удалось загрузить выбранного кандидата: {preset.error}</Notice>}
           </Field>
           <Field label="Вакансия">

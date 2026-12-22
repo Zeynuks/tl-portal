@@ -1,8 +1,10 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using Application.CQRSInterfaces;
+using Application.UseCases.Candidates.Commands.BlockCandidate;
 using Application.UseCases.Candidates.Commands.CreateCandidate;
 using Application.UseCases.Candidates.Commands.RemoveCandidate;
+using Application.UseCases.Candidates.Commands.UnblockCandidate;
 using Application.UseCases.Candidates.Commands.UpdateCandidate;
 using Application.UseCases.Candidates.Queries.GetCandidate;
 using Application.UseCases.Candidates.Queries.ListCandidates;
@@ -104,6 +106,40 @@ namespace PortalApi.Controllers
             OperationResult<CandidateResult> result = await handler.HandleAsync( command );
 
             return result.Error is { } error ? this.ToProblem( error ) : Ok( mapper.ToDto( result.Value! ) );
+        }
+
+        [HttpPost( "{id:guid}/block" )]
+        [Authorize( Policy = nameof( PermissionName.EmployeeManage ) )]
+        [EndpointSummary( "Заблокировать аккаунт кандидата" )]
+        [ProducesResponseType( StatusCodes.Status204NoContent )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status403Forbidden, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status409Conflict, "application/problem+json" )]
+        public async Task<IActionResult> Block(
+            Guid id,
+            [FromServices] ICommandHandler<BlockCandidateCommand> handler
+        )
+        {
+            OperationResult result = await handler.HandleAsync( new BlockCandidateCommand( id, ActorId ) );
+
+            return result.Error is { } error ? this.ToProblem( error ) : NoContent();
+        }
+
+        [HttpPost( "{id:guid}/unblock" )]
+        [Authorize( Policy = nameof( PermissionName.EmployeeManage ) )]
+        [EndpointSummary( "Разблокировать аккаунт кандидата" )]
+        [ProducesResponseType( StatusCodes.Status204NoContent )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status403Forbidden, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status409Conflict, "application/problem+json" )]
+        public async Task<IActionResult> Unblock(
+            Guid id,
+            [FromServices] ICommandHandler<UnblockCandidateCommand> handler
+        )
+        {
+            OperationResult result = await handler.HandleAsync( new UnblockCandidateCommand( id, ActorId ) );
+
+            return result.Error is { } error ? this.ToProblem( error ) : NoContent();
         }
 
         [HttpDelete( "{id:guid}" )]

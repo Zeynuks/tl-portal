@@ -1,3 +1,4 @@
+import { CandidateAccess } from '@/features/candidates/view/CandidateAccess'
 import { CandidateRemoval } from '@/features/candidates/view/CandidateRemoval'
 import { InvitationActions } from '@/features/candidates/view/InvitationActions'
 import { accountLabel } from '@/features/candidates/model/invitation'
@@ -103,7 +104,9 @@ export function CandidateForm({
               {candidate.fullName}
             </Link>
           ))}
-          . <Link to={`/app/applications/new?candidateId=${duplicates[0].id}`}>Добавить на вакансию</Link>
+          . {duplicates[0].status === 'Blocked'
+            ? 'Аккаунт заблокирован. Создание отклика недоступно.'
+            : <Link to={`/app/applications/new?candidateId=${duplicates[0].id}`}>Добавить на вакансию</Link>}
         </Notice>
       )}
       {action.error && <Notice tone="error">{action.error}</Notice>}
@@ -198,12 +201,18 @@ export function CandidateDetailPage() {
         subtitle={person.email}
         actions={
           <>
+            <CandidateAccess key={`${person.id}:${person.status}`} candidate={person} refresh={candidate.reload} />
             <CandidateRemoval key={person.id} candidate={person} refresh={candidate.reload} />
             <Button variant="soft" onClick={() => setEditing(true)}>Редактировать</Button>
-            <LinkButton to={`/app/applications/new?candidateId=${person.id}`}>Добавить на вакансию</LinkButton>
+            {person.status !== 'Blocked' && !candidate.refreshing && (
+              <LinkButton to={`/app/applications/new?candidateId=${person.id}`}>Добавить на вакансию</LinkButton>
+            )}
           </>
         }
       />
+      {person.status === 'Blocked' && (
+        <Notice tone="warn">Аккаунт заблокирован. Вход в портал и создание новых откликов недоступны.</Notice>
+      )}
       <InvitationActions candidate={person} refresh={candidate.reload} />
       {editing && (
         <Modal title={`Редактировать профиль · ${person.fullName}`} onClose={() => setEditing(false)}>
