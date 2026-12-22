@@ -1,3 +1,4 @@
+import { CandidateRemoval } from '@/features/candidates/view/CandidateRemoval'
 import { InvitationActions } from '@/features/candidates/view/InvitationActions'
 import { accountLabel } from '@/features/candidates/model/invitation'
 import { collectPages } from '@/api/pages'
@@ -197,6 +198,7 @@ export function CandidateDetailPage() {
         subtitle={person.email}
         actions={
           <>
+            <CandidateRemoval key={person.id} candidate={person} refresh={candidate.reload} />
             <Button variant="soft" onClick={() => setEditing(true)}>Редактировать</Button>
             <LinkButton to={`/app/applications/new?candidateId=${person.id}`}>Добавить на вакансию</LinkButton>
           </>

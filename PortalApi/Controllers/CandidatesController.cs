@@ -1,5 +1,8 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 using Application.CQRSInterfaces;
 using Application.UseCases.Candidates.Commands.CreateCandidate;
+using Application.UseCases.Candidates.Commands.RemoveCandidate;
 using Application.UseCases.Candidates.Commands.UpdateCandidate;
 using Application.UseCases.Candidates.Queries.GetCandidate;
 using Application.UseCases.Candidates.Queries.ListCandidates;
@@ -52,7 +55,7 @@ namespace PortalApi.Controllers
             [FromServices] IQueryHandlerWithResult<GetCandidateQuery, CandidateResult> handler
         )
         {
-            OperationResult<CandidateResult> result = await handler.HandleAsync( new GetCandidateQuery( id ) );
+            OperationResult<CandidateResult> result = await handler.HandleAsync( new GetCandidateQuery( id, ActorId ) );
 
             return result.Error is { } error ? this.ToProblem( error ) : Ok( mapper.ToDto( result.Value! ) );
         }
@@ -102,5 +105,28 @@ namespace PortalApi.Controllers
 
             return result.Error is { } error ? this.ToProblem( error ) : Ok( mapper.ToDto( result.Value! ) );
         }
+
+        [HttpDelete( "{id:guid}" )]
+        [Authorize( Policy = nameof( PermissionName.EmployeeManage ) )]
+        [EndpointSummary( "Удалить кандидата или архивировать профиль с историей" )]
+        [EndpointDescription(
+            "Для архивирования укажите archive=true. При изменении зависимостей требуется заново открыть карточку."
+        )]
+        [ProducesResponseType( StatusCodes.Status204NoContent )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status403Forbidden, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status404NotFound, "application/problem+json" )]
+        [ProducesResponseType<ProblemDetails>( StatusCodes.Status409Conflict, "application/problem+json" )]
+        public async Task<IActionResult> Remove(
+            Guid id,
+            [FromServices] ICommandHandler<RemoveCandidateCommand> handler,
+            [FromQuery] bool archive = false
+        )
+        {
+            OperationResult result = await handler.HandleAsync( new RemoveCandidateCommand( id, ActorId, archive ) );
+
+            return result.Error is { } error ? this.ToProblem( error ) : NoContent();
+        }
+
+        private Guid ActorId => Guid.Parse( User.FindFirstValue( JwtRegisteredClaimNames.Sub )! );
     }
 }

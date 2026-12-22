@@ -44,6 +44,7 @@ function fileForm(file: File): FormData {
 }
 
 interface CandidateDto {
+  removal?: Candidate['removal']
   canInvite: boolean
   id: string
   email: string
@@ -179,6 +180,7 @@ function fullName(firstName?: string | null, lastName?: string | null): string {
 }
 function mapCandidate(dto: CandidateDto): Candidate {
   return {
+    removal: dto.removal,
     canInvite: dto.canInvite,
     id: dto.id,
     firstName: dto.firstName,
@@ -443,6 +445,14 @@ export const api = {
       })),
     update: async (id: string, body: ProfileInput) =>
       mapCandidate(await request<CandidateDto>(`/api/candidates/${enc(id)}`, { method: 'PUT', body })),
+    remove: (id: string, archive: boolean) => request(`/api/candidates/${enc(id)}`, {
+      method: 'DELETE',
+      query: { archive },
+      errors: {
+        404: 'Кандидат уже удалён или архивирован. Вернитесь в каталог.',
+        409: 'Данные кандидата изменились. Закройте окно и проверьте доступные действия в карточке.',
+      },
+    }),
     latest: (id: string) => request<InvitationState>(`/api/candidates/${enc(id)}/invitations/latest`, {
       errors: { 404: 'Управлять приглашением может его автор или администратор.' },
     }),

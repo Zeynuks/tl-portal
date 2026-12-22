@@ -16,6 +16,7 @@ using Application.UseCases.CandidateInvitations.Commands.RevokeCandidateInvite;
 using Application.UseCases.CandidateInvitations.Queries.GetLatestInvitation;
 using Application.UseCases.CandidateInvitations;
 using Application.UseCases.Candidates.Commands.CreateCandidate;
+using Application.UseCases.Candidates.Commands.RemoveCandidate;
 using Application.UseCases.Candidates.Commands.UpdateCandidate;
 using Application.UseCases.Candidates.Commands.UpdateOwnCandidateProfile;
 using Application.UseCases.Candidates.Queries.GetCandidate;
@@ -92,6 +93,10 @@ namespace Application.Extensions
             services.AddScoped<RolePermissionService>();
             services.AddScoped<AvatarService>();
             services.AddScoped<InvitationIssuer>();
+            services.AddScoped<
+                ICommandHandler<RemoveCandidateCommand>,
+                RemoveCandidateCommandHandler
+            >();
             services.AddScoped<
                 ICommandHandlerWithResult<UpdateCandidateCommand, CandidateResult>,
                 UpdateCandidateCommandHandler

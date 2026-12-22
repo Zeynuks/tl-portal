@@ -39,6 +39,31 @@ namespace Infrastructure.Repositories
             return row?.ToResult();
         }
 
+        public Task<CandidateDependencies?> GetDependenciesAsync( Guid id )
+        {
+            return (
+                from candidate in db.Candidates
+                join account in db.Accounts on candidate.AccountId equals account.Id
+                where candidate.Id == id
+                select new CandidateDependencies(
+                    db.EmployeeProfiles.Any( employee => employee.AccountId == account.Id ) ||
+                    account.Roles.Count != 1 ||
+                    !account.Roles.Any( role => db.Roles.Any( item =>
+                        item.Id == role.RoleId && item.Code == RoleName.Candidate ) ),
+                    db.JobApplications.Any( item => item.CandidateId == id && item.Decision == null ),
+                    candidate.AvatarFileId != null ||
+                    db.JobApplications.Any( item => item.CandidateId == id ) ||
+                    db.CandidateDocuments.Any( item => item.CandidateId == id ) ||
+                    db.StoredFiles.IgnoreQueryFilters().Any( file => file.UploadedByAccountId == account.Id ) ||
+                    db.CandidateInvitations.Any( item => item.IssuedByAccountId == account.Id ) ||
+                    db.ChatParticipants.Any( item => item.AccountId == account.Id ) ||
+                    db.ApplicationNotes.Any( item => item.AuthorAccountId == account.Id ) ||
+                    db.ApplicationDecisions.Any( item => item.DecidedByAccountId == account.Id ) ||
+                    db.ApplicationStageEvents.Any( item => item.ChangedByAccountId == account.Id )
+                )
+            ).SingleOrDefaultAsync();
+        }
+
         private IQueryable<CandidateRow> Candidates()
         {
             return

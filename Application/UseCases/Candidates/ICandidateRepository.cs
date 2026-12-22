@@ -7,5 +7,7 @@ namespace Application.UseCases.Candidates
         Task<Candidate?> GetByIdAsync( Guid id );
         Task<Candidate?> GetByAccountIdAsync( Guid accountId );
         void Add( Candidate candidate );
+
+        Task DeleteAsync( Candidate candidate );
     }
 }

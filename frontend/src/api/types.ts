@@ -104,6 +104,7 @@ export interface InvitationState {
 }
 
 export interface Candidate {
+  removal?: 'Delete' | 'Archive' | 'ActiveApplications' | 'SharedAccount' | null
   canInvite: boolean
   id: string
   firstName: string

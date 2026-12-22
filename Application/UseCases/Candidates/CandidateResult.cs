@@ -12,7 +12,8 @@ namespace Application.UseCases.Candidates
         string? HhProfileUrl,
         Guid? AvatarFileId,
         UserStatus Status,
-        bool CanInvite = false
+        bool CanInvite = false,
+        string? Removal = null
     )
     {
         public static CandidateResult From( Candidate candidate, User account )
