@@ -3,6 +3,8 @@ namespace Application.UseCases.Chats
     public interface IChatReadRepository
     {
         Task<ChatSummaryResult?> GetSummaryAsync( Guid applicationId, Guid accountId );
+        Task<bool> CanReadAsync( Guid applicationId, Guid accountId );
+
         Task<bool> IsParticipantAsync( Guid applicationId, Guid accountId );
 
         Task<IReadOnlyList<Guid>> ListNotificationSessionIdsAsync(

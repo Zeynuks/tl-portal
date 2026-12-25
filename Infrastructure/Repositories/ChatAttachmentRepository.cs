@@ -11,14 +11,14 @@ namespace Infrastructure.Repositories
         public Task<StoredFile?> GetForParticipantAsync( Guid applicationId, Guid messageId, Guid fileId,
             Guid accountId )
         {
-            IQueryable<ChatParticipant> membership = ChatAccess.ActiveMembership( db, applicationId, accountId );
+            IQueryable<ChatThread> readable = ChatAccess.Readable( db, applicationId, accountId );
 
             return (
                 from message in db.ChatMessages
                 join attachment in db.MessageAttachments on message.Id equals attachment.MessageId
                 join file in db.StoredFiles on attachment.FileId equals file.Id
                 where message.ApplicationId == applicationId && message.Id == messageId &&
-                      attachment.FileId == fileId && membership.Any()
+                      attachment.FileId == fileId && readable.Any()
                 select file
             ).SingleOrDefaultAsync();
         }

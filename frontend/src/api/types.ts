@@ -57,6 +57,8 @@ export interface EmployeeCreateInput {
   departmentId: string
 }
 export interface EmployeeUpdateInput {
+  email?: string
+  password?: string
   firstName: string
   lastName: string
   phone: string | null

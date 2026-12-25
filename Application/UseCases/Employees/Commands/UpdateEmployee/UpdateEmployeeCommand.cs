@@ -7,6 +7,8 @@ namespace Application.UseCases.Employees.Commands.UpdateEmployee
         string FirstName,
         string LastName,
         string? Phone,
-        IReadOnlyList<string> Roles
+        IReadOnlyList<string> Roles,
+        string? Email,
+        string? Password
     );
 }

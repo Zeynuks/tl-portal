@@ -42,6 +42,12 @@ namespace Domain.Identity
             return Result.Success();
         }
 
+        public void UpdateCredentials( EmailAddress email, string? passwordHash )
+        {
+            Email = email;
+            PasswordHash = passwordHash ?? PasswordHash;
+        }
+
         public Result Block()
         {
             if ( Status != UserStatus.Active || DeletedAt is not null )

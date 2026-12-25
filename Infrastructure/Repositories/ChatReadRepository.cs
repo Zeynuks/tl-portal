@@ -8,6 +8,11 @@ namespace Infrastructure.Repositories
 {
     internal sealed class ChatReadRepository( TlPortalDbContext db ) : IChatReadRepository
     {
+        public Task<bool> CanReadAsync( Guid applicationId, Guid accountId )
+        {
+            return ChatAccess.Readable( db, applicationId, accountId ).AnyAsync();
+        }
+
         public Task<bool> IsParticipantAsync( Guid applicationId, Guid accountId )
         {
             return ChatAccess.ActiveMembership( db, applicationId, accountId ).AnyAsync();
@@ -37,11 +42,18 @@ namespace Infrastructure.Repositories
 
         public async Task<ChatSummaryResult?> GetSummaryAsync( Guid applicationId, Guid accountId )
         {
-            return await ChatAccess.ActiveMembership( db, applicationId, accountId )
+            return await ChatAccess.Readable( db, applicationId, accountId )
+                .Select( thread => new
+                {
+                    thread.ApplicationId,
+                    IsMember = thread.Participants.Any( p => p.AccountId == accountId && p.LeftAt == null ),
+                    LastReadAt = thread.Participants.Where( p => p.AccountId == accountId && p.LeftAt == null )
+                        .Select( p => p.LastReadAt ).FirstOrDefault()
+                } )
                 .Select( membership => new ChatSummaryResult(
                     membership.ApplicationId,
                     membership.LastReadAt,
-                    db.ChatMessages.Count( message =>
+                    !membership.IsMember ? 0 : db.ChatMessages.Count( message =>
                         message.ApplicationId == membership.ApplicationId &&
                         message.AuthorAccountId != accountId &&
                         ( membership.LastReadAt == null || message.SentAt > membership.LastReadAt ) ),
@@ -73,9 +85,9 @@ namespace Infrastructure.Repositories
             int limit
         )
         {
-            IQueryable<ChatParticipant> membership = ChatAccess.ActiveMembership( db, applicationId, accountId );
+            IQueryable<ChatThread> readable = ChatAccess.Readable( db, applicationId, accountId );
             IQueryable<ChatMessage> messages = db.ChatMessages.Where( message =>
-                message.ApplicationId == applicationId && membership.Any() );
+                message.ApplicationId == applicationId && readable.Any() );
             if ( beforeMessageId is { } id )
             {
                 messages = messages.Where( message => db.ChatMessages.Any( cursor =>

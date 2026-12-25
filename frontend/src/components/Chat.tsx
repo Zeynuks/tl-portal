@@ -37,6 +37,7 @@ export function Chat({ basePath, applicationId, selfId }: { basePath: string; ap
   const messages = [...new Map([...olderMessages, ...asList(query.data)].map((message) => [message.id, message])).values()]
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
   const participantNames = new Map(asList(summary.data?.participants).map((participant) => [participant.accountId, participant.fullName]))
+  const canSend = participantNames.has(selfId)
   const last = messages.length ? messages[messages.length - 1] : null
   const lastId = last?.id ?? null
 
@@ -62,10 +63,10 @@ export function Chat({ basePath, applicationId, selfId }: { basePath: string; ap
   }, [lastId])
 
   useEffect(() => {
-    if (!lastId || lastReadRef.current === lastId) return
+    if (!canSend || !lastId || lastReadRef.current === lastId) return
     lastReadRef.current = lastId
     api.chat.markRead(basePath, lastId).catch(() => undefined)
-  }, [basePath, lastId])
+  }, [basePath, canSend, lastId])
 
   async function loadEarlier() {
     const cursor = messages[0]?.id
@@ -141,7 +142,7 @@ export function Chat({ basePath, applicationId, selfId }: { basePath: string; ap
           </div>
         )}
         {olderError && <ErrorBox message={olderError} />}
-        {!query.error && messages.length === 0 && <p className="muted center-text">Сообщений пока нет. Напишите первым.</p>}
+        {!query.error && messages.length === 0 && <p className="muted center-text">Сообщений пока нет.{canSend && ' Напишите первым.'}</p>}
         {messages.map((m) => {
           const mine = m.senderId === selfId
           return (
@@ -175,7 +176,9 @@ export function Chat({ basePath, applicationId, selfId }: { basePath: string; ap
       {fileError && <ErrorBox message={fileError} />}
       {send.error && <ErrorBox message={send.error} />}
 
-      <form className="chat-form" onSubmit={submit}>
+      {summary.error && <ErrorBox message={summary.error} onRetry={summary.reload} />}
+      {summary.data && !canSend && <p className="muted small">Только просмотр</p>}
+      {canSend && <form className="chat-form" onSubmit={submit}>
         {files.length > 0 && (
           <div className="chat-files">
             {files.map((f, i) => (
@@ -222,7 +225,7 @@ export function Chat({ basePath, applicationId, selfId }: { basePath: string; ap
             Отправить
           </Button>
         </div>
-      </form>
+      </form>}
     </div>
   )
 }

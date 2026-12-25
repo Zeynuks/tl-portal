@@ -64,6 +64,12 @@ export function MyApplicationsPage() {
       {active && user && (
         <div id="application-chat" className="min-w-0">
           <Card title={`Чат · ${active.vacancyTitle}`}>
+            {detail.data?.id === active.id && (
+              <div className="row wrap muted small">
+                {detail.data.recruiter && <span>Рекрутер · {detail.data.recruiter.fullName}</span>}
+                {detail.data.mentor && <span>Ментор · {detail.data.mentor.fullName}</span>}
+              </div>
+            )}
             <Chat key={active.id} basePath={`/api/applications/${active.id}/chat`} applicationId={active.id} selfId={user.id} />
           </Card>
         </div>

@@ -143,33 +143,35 @@ export function AdminDepartmentsPage() {
   )
 }
 
-function EmployeeCreateModal({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
+function EmployeeModal({ employee, onClose, onSaved }: { employee?: Employee; onClose: () => void; onSaved: () => void }) {
   const departments = useQuery('departments', () => api.departments.list())
-  const [firstName, setFirstName] = useState('')
-  const [lastName, setLastName] = useState('')
-  const [email, setEmail] = useState('')
+  const [firstName, setFirstName] = useState(employee?.firstName ?? '')
+  const [lastName, setLastName] = useState(employee?.lastName ?? '')
+  const [email, setEmail] = useState(employee?.email ?? '')
   const [password, setPassword] = useState('')
-  const [phone, setPhone] = useState('')
-  const [departmentId, setDepartmentId] = useState('')
-  const [roles, setRoles] = useState<Role[]>(['Recruiter'])
+  const [phone, setPhone] = useState(employee?.phone ?? '')
+  const [departmentId, setDepartmentId] = useState(employee?.departmentId ?? '')
+  const [roles, setRoles] = useState<Role[]>(employee?.roles.filter(role => role !== 'Candidate') ?? ['Recruiter'])
   const action = useAction()
 
   async function submit(e: FormEvent) {
     e.preventDefault()
-    const result = await action.run(() => api.employees.create({
+    const data = {
       email: email.trim(),
-      password,
       firstName: firstName.trim(),
       lastName: lastName.trim(),
       phone: phone.trim() || null,
       roles,
       departmentId,
-    }))
-    if (result.ok) onCreated()
+    }
+    const result = await action.run(() => employee
+      ? api.employees.update(employee.id, { ...data, password: password || undefined })
+      : api.employees.create({ ...data, password }))
+    if (result.ok) onSaved()
   }
 
   return (
-    <Modal busy={action.busy} title="Новый сотрудник" onClose={onClose} wide>
+    <Modal busy={action.busy} title={employee ? 'Редактировать сотрудника' : 'Новый сотрудник'} onClose={onClose} wide>
       <form className="stack" onSubmit={submit}>
         <div className="form-grid">
           <Field label="Имя">
@@ -179,10 +181,11 @@ function EmployeeCreateModal({ onClose, onCreated }: { onClose: () => void; onCr
             <Input className="input" required maxLength={120} value={lastName} onChange={(e) => setLastName(e.target.value)} />
           </Field>
           <Field label="Email">
-            <Input className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+            <Input className="input" type="email" required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} />
           </Field>
-          <Field label="Временный пароль" hint="Не менее 12 символов.">
-            <Input className="input" type="password" required minLength={12} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <Field label={employee ? 'Новый пароль' : 'Временный пароль'}
+            hint={employee ? 'От 12 символов. Оставьте пустым, чтобы сохранить пароль.' : 'Не менее 12 символов.'}>
+            <Input className="input" type="password" required={!employee} maxLength={128} minLength={12} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
           </Field>
           <Field label="Телефон">
             <Input className="input" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
@@ -199,45 +202,10 @@ function EmployeeCreateModal({ onClose, onCreated }: { onClose: () => void; onCr
         </Field>
         {action.error && <Notice tone="error">{action.error}</Notice>}
         <div className="row">
-          <Button type="submit" loading={action.busy} disabled={roles.length === 0 || !departmentId}>Создать</Button>
+          <Button type="submit" loading={action.busy} disabled={roles.length === 0 || !departmentId}>{employee ? 'Сохранить' : 'Создать'}</Button>
           <Button variant="ghost" onClick={onClose}>Отмена</Button>
         </div>
       </form>
-    </Modal>
-  )
-}
-
-function EmployeeRolesModal({ employee, onClose, onSaved }: { employee: Employee; onClose: () => void; onSaved: () => void }) {
-  const [roles, setRoles] = useState<Role[]>(employee.roles.filter((r) => r !== 'Candidate'))
-  const action = useAction()
-
-  async function save() {
-    const nextRoles = [...employee.roles.filter((role) => role === 'Candidate'), ...roles]
-    const result = await action.run(() => api.employees.update(employee.id, {
-      firstName: employee.firstName,
-      lastName: employee.lastName,
-      phone: employee.phone ?? null,
-      departmentId: employee.departmentId,
-      roles: nextRoles,
-    }))
-    if (result.ok) onSaved()
-  }
-
-  return (
-    <Modal busy={action.busy}
-      title={`Роли: ${employee.fullName}`}
-      onClose={onClose}
-      footer={
-        <>
-          <Button variant="ghost" onClick={onClose}>Отмена</Button>
-          <Button onClick={save} loading={action.busy} disabled={roles.length === 0}>Сохранить</Button>
-        </>
-      }
-    >
-      <div className="stack">
-        <RoleChecks value={roles} onChange={setRoles} />
-        {action.error && <Notice tone="error">{action.error}</Notice>}
-      </div>
     </Modal>
   )
 }
@@ -313,7 +281,7 @@ export function AdminEmployeesPage() {
                   <TableCell>
                     <div className="row">
                       <Button variant="secondary" size="sm" onClick={() => setEditing(e)}>
-                        Роли
+                        Изменить
                       </Button>
                       <Button variant={e.isBlocked ? 'soft' : 'ghost'} size="sm" onClick={() => { action.setError(null); setTarget(e) }} disabled={action.busy}>
                         {e.isBlocked ? 'Разблокировать' : 'Заблокировать'}
@@ -327,16 +295,16 @@ export function AdminEmployeesPage() {
         </div>
       )}
       {creating && (
-        <EmployeeCreateModal
+        <EmployeeModal
           onClose={() => setCreating(false)}
-          onCreated={() => {
+          onSaved={() => {
             setCreating(false)
             list.reload()
           }}
         />
       )}
       {editing && (
-        <EmployeeRolesModal
+        <EmployeeModal
           employee={editing}
           onClose={() => setEditing(null)}
           onSaved={() => {

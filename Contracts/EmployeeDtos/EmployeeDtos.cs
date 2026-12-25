@@ -31,6 +31,13 @@ namespace Contracts.EmployeeDtos
 
     public sealed class UpdateEmployeeRequest
     {
+        [EmailAddress]
+        [StringLength( 254 )]
+        public string? Email { get; init; }
+
+        [StringLength( 128, MinimumLength = 12 )]
+        public string? Password { get; init; }
+
         public Guid DepartmentId { get; init; }
 
         [Required]

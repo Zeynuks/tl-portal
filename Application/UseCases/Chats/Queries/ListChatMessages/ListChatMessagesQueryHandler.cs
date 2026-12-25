@@ -13,7 +13,7 @@ namespace Application.UseCases.Chats.Queries.ListChatMessages
                 return OperationResult<IReadOnlyList<ChatMessageResult>>.Failure( OperationError.Invalid );
             }
 
-            if ( !await chatReadRepository.IsParticipantAsync( query.ApplicationId, query.ActorId ) )
+            if ( !await chatReadRepository.CanReadAsync( query.ApplicationId, query.ActorId ) )
             {
                 return OperationResult<IReadOnlyList<ChatMessageResult>>.Failure( OperationError.NotFound );
             }
